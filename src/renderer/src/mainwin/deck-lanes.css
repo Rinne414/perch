@@ -1,86 +1,244 @@
-/* 簡報 deck: 你不在的時候, one lane per session on a time track. Tokens are in deck.css. */
+/* 簡報 deck: the timeline band at the top: header, one lane per session under its project, the log. Tokens are in deck.css. */
+.bf-tl {
+  padding: 20px 24px 16px;
+  border: 1px solid var(--bf-line);
+  border-radius: 16px;
+  background: var(--bf-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
 
-.bf-lanes {
-  --lane-label: clamp(170px, 28%, 260px);
-  position: relative;
+/* Header: how long away, the four counts, the work figure, then 看經過 and saving the day */
+.bf-band-h {
   display: flex;
-  flex-direction: column;
-  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin-bottom: 14px;
+}
+
+.bf-band-h h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 26px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bf-band-h h2 b,
+.bf-stat b {
+  font-family: var(--bf-num);
+  font-weight: 600;
+}
+
+.bf-band-h h2 b small,
+.bf-stat b small {
+  margin: 0 4px 0 3px;
+  font: 500 0.7em var(--bf-ui);
+}
+
+.bf-band-h h2 b span:last-child small,
+.bf-stat b span:last-child small {
+  margin-right: 0;
+}
+
+.bf-band-h h2 > small {
+  margin-left: 8px;
+  font: 400 16px var(--bf-ui);
+  color: var(--bf-tx2);
+}
+
+.bf-cnt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.bf-cnt button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--bf-tx2);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.bf-cnt button:hover:not(:disabled) {
+  background: var(--bf-raise);
+  border-color: var(--bf-line-2);
+  color: var(--bf-tx);
+}
+
+.bf-cnt button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.bf-cnt b {
+  font: 600 22px var(--bf-num);
+  color: var(--bf-tx);
+}
+
+.bf-cnt-waiting b {
+  color: var(--bf-wait);
+}
+
+.bf-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--bf-tx2);
+  white-space: nowrap;
+}
+
+.bf-stat b {
+  font-size: 20px;
+  color: var(--bf-tx);
+}
+
+.bf-band-acts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Lanes: name, track, time */
+.bf-lanes {
+  --lane-label: clamp(190px, 16%, 280px);
+  --lane-time: 92px;
+  position: relative;
 }
 
 .bf-lanes--scroll {
-  max-height: calc(52px + 12 * 36px + 26px);
+  max-height: 640px;
   overflow-y: auto;
 }
 
 .bf-ruler,
 .bf-lane {
   display: grid;
-  grid-template-columns: var(--lane-label) minmax(0, 1fr);
+  grid-template-columns: var(--lane-label) minmax(0, 1fr) var(--lane-time);
   align-items: center;
 }
 
 .bf-ruler {
-  height: 52px;
+  height: 28px;
+  background: var(--bf-surface);
+}
+
+/* Only a band that scrolls on its own keeps its clock row in view. */
+.bf-lanes--scroll .bf-ruler {
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
 
 .bf-tr {
   position: relative;
   height: 100%;
-  margin-right: 10px;
-}
-
-.bf-ruler .bf-tr {
-  border-bottom: 1px solid var(--bf-line);
 }
 
 .bf-tk {
   position: absolute;
+  top: 0;
   bottom: 0;
-  width: 1px;
-  height: 6px;
-  background: var(--bf-line);
 }
 
-.bf-tk--mj {
-  height: 10px;
-  background: rgba(var(--bf-ln), 0.7);
-}
-
-/* The clock sits right of its tick, so no line runs through it. */
 .bf-tk span {
   position: absolute;
-  bottom: 4px;
-  left: 5px;
-  font: 14px var(--bf-mono);
+  top: 2px;
+  transform: translateX(-50%);
+  font: 14px var(--bf-num);
   color: var(--bf-tx3);
   white-space: nowrap;
 }
 
+.bf-tk--now span {
+  transform: translateX(-100%);
+  color: var(--bf-tx);
+}
+
 .bf-lanes-in {
   position: relative;
-  padding-bottom: 26px;
+}
+
+/* Under the bars: the away stretch, hour lines, 現在 */
+.bf-lanes-under {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--lane-label);
+  right: var(--lane-time);
+  pointer-events: none;
+}
+
+.bf-away-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.bf-hr {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--bf-line);
+}
+
+.bf-nowl {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -2px;
+  background: var(--bf-tx);
+  opacity: 0.55;
+}
+
+.bf-proj {
+  position: relative;
+  padding: 10px 0 2px;
+  font-size: 14px;
+  color: var(--bf-tx3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-top: 1px solid var(--bf-line);
+}
+
+.bf-proj:first-child {
+  border-top: 0;
+  padding-top: 4px;
 }
 
 .bf-lane {
-  height: 36px;
-  border-bottom: 1px solid rgba(var(--bf-ln), 0.08);
+  position: relative;
+  height: 34px;
+  border-radius: 8px;
   cursor: pointer;
 }
 
 .bf-lane:hover {
-  background: rgba(var(--bf-ac), 0.06);
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .bf-lane.bf-sel {
-  background: linear-gradient(90deg, rgba(var(--bf-ac), 0.16), rgba(var(--bf-ac), 0.02));
-  box-shadow: inset 3px 0 0 var(--bf-hi);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .bf-lane-nm {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
   height: 100%;
   padding: 0 12px 0 8px;
@@ -99,70 +257,67 @@
   white-space: nowrap;
 }
 
-.bf-lane-nm .bf-t {
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
+.bf-lane .bf-t {
+  padding-right: 8px;
+  font: 14px var(--bf-num);
   color: var(--bf-tx3);
+  text-align: right;
   white-space: nowrap;
 }
 
-/* Bars are turns; an open one has a bright end cap; one begun before the window fades in. */
+.bf-lane .bf-t--wait {
+  color: var(--bf-wait);
+}
+
+/* A bar is one turn, in the colour of the lane's state; one begun before the window fades in. */
 .bf-bar {
-  --c: var(--bf-run-rgb);
   position: absolute;
   top: 13px;
-  height: 10px;
+  height: 8px;
   min-width: 3px;
-  border-radius: 5px;
-  background: linear-gradient(180deg, rgb(var(--c)), rgba(var(--c), 0.62));
-  box-shadow: 0 0 10px rgba(var(--c), 0.45);
+  border-radius: 4px;
+  background: #b8bec7;
+}
+
+.bf-bar--done {
+  background: var(--bf-done);
+}
+
+.bf-bar--running {
+  background: var(--bf-run);
+}
+
+.bf-bar--unattended,
+.bf-bar--failed {
+  background: #6f757e;
 }
 
 .bf-bar--pre {
-  border-radius: 0 5px 5px 0;
+  border-radius: 0 4px 4px 0;
   mask: linear-gradient(90deg, transparent, #000 26px);
 }
 
-.bf-bar--open {
-  border-radius: 5px 0 0 5px;
-}
-
-.bf-bar--open::after {
-  content: '';
-  position: absolute;
-  right: -3px;
-  top: -4px;
-  width: 3px;
-  height: 18px;
-  border-radius: 2px;
-  background: #fff;
-  box-shadow: 0 0 12px rgb(var(--c)), 0 0 4px #fff;
-}
-
-/* No report for a while: the same colour, faint and dashed, no glow; a tall box so its tooltip is easy to reach. */
+/* No report for a while: faint and dashed, tall enough for its tooltip. */
 .bf-silent {
-  --c: var(--bf-run-rgb);
   position: absolute;
-  top: 13px;
-  height: 10px;
-  background: repeating-linear-gradient(90deg, rgba(var(--c), 0.45) 0 6px, transparent 6px 11px) 0 50% / 100% 2px no-repeat;
+  top: 11px;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, rgba(var(--bf-run-rgb), 0.5) 0 6px, transparent 6px 11px) 0 50% / 100% 2px no-repeat;
 }
 
 .bf-hold {
   position: absolute;
-  top: 17px;
+  top: 16px;
   height: 0;
-  border-top: 2px dashed rgba(var(--bf-wait-rgb), 0.85);
+  border-top: 2px dashed var(--bf-wait);
   pointer-events: none;
 }
 
 .bf-mk {
   position: absolute;
-  top: 9px;
-  width: 18px;
-  height: 18px;
-  margin-left: -9px;
-  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.9));
+  top: 50%;
+  transform: translate(-50%, -50%);
+  line-height: 0;
   pointer-events: none;
 }
 
@@ -170,108 +325,31 @@
   display: block;
 }
 
-/* The away stretch and 現在, over the tracks */
-.bf-lanes-over {
-  position: absolute;
-  left: var(--lane-label);
-  right: 10px;
-  top: 52px;
-  bottom: 26px;
-  pointer-events: none;
+/* The ask pin sits on a ring of the band's colour, so it reads over a bar. */
+.bf-mk--wait .bf-g {
+  filter: drop-shadow(0 0 0 var(--bf-surface)) drop-shadow(0 0 1.5px var(--bf-surface));
 }
 
-.bf-band {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px solid rgba(255, 255, 255, 0.4);
-  border-right: 1px solid rgba(255, 255, 255, 0.4);
-  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 9px);
-}
-
-.bf-band b {
-  position: absolute;
-  bottom: 100%;
-  margin-bottom: 26px;
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: rgba(40, 56, 62, 0.95);
-  font: 500 14px var(--bf-ui);
-  color: var(--bf-tx);
-  white-space: nowrap;
-}
-
-.bf-band-a {
-  left: -1px;
-}
-
-.bf-band-z {
-  right: -1px;
-}
-
-.bf-nowl {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--bf-hi);
-  box-shadow: 0 0 12px var(--bf-hi);
-}
-
-.bf-nowl b {
-  position: absolute;
-  top: 100%;
-  right: -9px;
-  margin-top: 5px;
-  padding: 1px 7px;
-  border-radius: 4px;
-  background: var(--bf-hi);
-  color: var(--bf-ink);
-  font: 600 14px var(--bf-ui);
-  white-space: nowrap;
-}
-
-/* Figures under the lanes */
-.bf-stats {
+.bf-tl-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-top: auto;
-}
-
-.bf-stat {
-  flex: 1 1 200px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 14px 9px;
-  border: 1px solid var(--bf-line-2);
-  border-radius: 8px;
-  background: rgba(4, 11, 15, 0.55);
-}
-
-.bf-stat b {
-  font: 600 30px/1 var(--bf-num);
-  font-stretch: 84%;
-  color: #fff;
-}
-
-.bf-stat b small {
-  margin: 0 8px 0 3px;
-  font: 600 14px var(--bf-ui);
-  color: var(--bf-tx2);
-}
-
-.bf-stat > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  gap: 4px 20px;
+  padding-top: 10px;
   font-size: 14px;
-  color: var(--bf-tx2);
+  color: var(--bf-tx3);
 }
 
-.bf-stat--wait b {
-  color: var(--bf-wait);
+.bf-quiet {
+  color: var(--bf-tx);
+}
+
+.bf-legend {
+  margin-left: auto;
+}
+
+/* 經過 opens inside the band, under the lanes */
+.bf-tl .bf-pn {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bf-line);
 }

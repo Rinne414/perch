@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { BriefingPayload } from '@shared/briefing'
 import type { MainTab } from '@shared/ipc'
 import { shortcutLabel } from '@shared/shortcut'
@@ -17,20 +17,15 @@ import {
   type DeckSelection,
   type ReportTab,
 } from './briefingDeck'
-import { BriefingHero } from './BriefingHero'
-import { LanesPanel } from './BriefingLanes'
-import { LogPanel } from './BriefingLog'
-import { MapPanel } from './BriefingMap'
+import { TimelineBand } from './BriefingLanes'
 import { ReportsPanel } from './BriefingReports'
 import { IdeasPanel, TodosPanel } from './BriefingTodos'
 import { SessionRecord } from './SessionRecord'
 import { useBriefing } from './useBriefing'
 import './deck.css'
 import './deck-parts.css'
-import './deck-map.css'
 import './deck-lanes.css'
 import './deck-cards.css'
-import './deck-core.css'
 import './deck-log.css'
 
 interface Props {
@@ -52,7 +47,9 @@ function CaptureBar({ dayStartHour }: { dayStartHour: number }): React.JSX.Eleme
   }, [])
   return (
     <div className="bf-capture" role="group" aria-label="快速記錄">
-      <label htmlFor="bf-capture">&gt;</label>
+      <label htmlFor="bf-capture" className="bf-vh">
+        快速記錄
+      </label>
       <CaptureField id="bf-capture" target="inbox" dayStartHour={dayStartHour} placeholder="想到什麼先記下來，Enter 存。寫了日期就是截止日" />
       {keys && <span className="bf-keys">{keys} 隨時叫出來</span>}
     </div>
@@ -111,28 +108,18 @@ function Deck({ briefing: b, dayStartHour, layout, onNavigate, onRecord }: DeckP
       onShowLater={() => d.keepLater(new Set([...d.later].filter((k) => !b.waiting.some((e) => laterKey(e) === k))))}
     />
   )
-  const todos = <TodosPanel briefing={b} />
-  const ideas = <IdeasPanel briefing={b} onOpenInbox={() => onNavigate('inbox')} capture={<CaptureBar dayStartHour={dayStartHour} />} />
-  const map = <MapPanel briefing={b} />
-  const lanes = <LanesPanel briefing={b} />
-  const reports = <ReportsPanel briefing={b} tab={d.tab} onTab={d.setTab} />
-  const log = <LogPanel briefing={b} />
-  const columns: Readonly<Record<DeckLayout, readonly React.JSX.Element[][]>> = {
-    three: [[asks, todos, ideas], [map, lanes], [reports, log]],
-    two: [[map, lanes, log], [asks, reports, todos, ideas]],
-    one: [[asks, map, reports, todos, lanes, log, ideas]],
-  }
   return (
     <SelectionContext.Provider value={selection}>
-      <BriefingHero briefing={b} onPick={d.pickGroup} />
-      <div className={`bf-grid bf-grid--${layout}`}>
-        {columns[layout].map((col, i) => (
-          <div key={i} className="bf-col">
-            {col.map((panel, j) => (
-              <Fragment key={j}>{panel}</Fragment>
-            ))}
-          </div>
-        ))}
+      <TimelineBand briefing={b} onPick={d.pickGroup} />
+      <div className={`bf-cols bf-cols--${layout}`}>
+        <div className="bf-col bf-col--asks">{asks}</div>
+        <div className="bf-col bf-col--reports">
+          <ReportsPanel briefing={b} tab={d.tab} onTab={d.setTab} />
+        </div>
+        <div className="bf-col bf-col--todos">
+          <TodosPanel briefing={b} />
+          <IdeasPanel briefing={b} onOpenInbox={() => onNavigate('inbox')} capture={<CaptureBar dayStartHour={dayStartHour} />} />
+        </div>
       </div>
     </SelectionContext.Provider>
   )

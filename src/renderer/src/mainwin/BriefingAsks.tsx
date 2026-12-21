@@ -23,26 +23,31 @@ function AskCard({ entry, at, onLater }: CardProps): React.JSX.Element {
     <article className={classes} data-card={s.id} tabIndex={-1} onClick={() => select(s.id)}>
       <div className="bf-ask-t">
         <h3 title={name}>{name}</h3>
+        <span className="bf-meta">{whereLine(s)}</span>
         <span className="bf-w">等了 {durationLabel(at - entry.waitingSince)}</span>
       </div>
       {entry.ask && (
-        <div className="bf-ask-q">
-          <span className={`bf-tag ${failed ? 'bf-tag--fail' : 'bf-tag--wait'}`}>{failed ? '失敗了' : '它問你'}</span>
-          <span>{entry.ask}</span>
-        </div>
+        <p className="bf-ask-q">
+          {failed && <span className="bf-tag bf-tag--fail">失敗了</span>}
+          {entry.ask}
+        </p>
       )}
-      {entry.latestPrompt && entry.latestPrompt !== name && (
-        <div className="bf-said">
-          <span className="bf-lb">你上一句說</span>
-          <span>「{entry.latestPrompt}」</span>
-        </div>
-      )}
-      {entry.lastReply && (
-        <div className="bf-said">
-          <span className="bf-lb">{entry.repliedWhileAway ? '你不在時它做完的' : '它先做完了'}</span>
-          <span>{entry.lastReply}</span>
-        </div>
-      )}
+      {(entry.latestPrompt && entry.latestPrompt !== name) || entry.lastReply ? (
+        <dl className="bf-ask-ctx">
+          {entry.latestPrompt && entry.latestPrompt !== name && (
+            <>
+              <dt>你上一句說</dt>
+              <dd>「{entry.latestPrompt}」</dd>
+            </>
+          )}
+          {entry.lastReply && (
+            <>
+              <dt>{entry.repliedWhileAway ? '你不在時它做完的' : '它先做完了'}</dt>
+              <dd>{entry.lastReply}</dd>
+            </>
+          )}
+        </dl>
+      ) : null}
       <div className="bf-row">
         <ResumeButton session={s} label="回去回答" className="bf-b bf-b--pri" />
         <button
@@ -55,7 +60,6 @@ function AskCard({ entry, at, onLater }: CardProps): React.JSX.Element {
         >
           晚點再說
         </button>
-        <span className="bf-meta bf-push">{whereLine(s)}</span>
       </div>
     </article>
   )
@@ -74,7 +78,7 @@ export function AsksPanel({ entries, at, later, onLater, onShowLater }: Props): 
   const shown = entries.filter((e) => !later.has(laterKey(e)))
   const hidden = entries.length - shown.length
   return (
-    <Panel id="bf-h-wait" title="等你決定" glyph="waiting" count={entries.length} variant="wait">
+    <Panel id="bf-h-wait" title="等你決定" hint={entries.length > 1 ? '等最久的在上面' : undefined} count={entries.length}>
       {entries.length === 0 && <p className="bf-note">現在沒有 agent 在等你。</p>}
       {shown.map((e) => (
         <AskCard key={e.session.id} entry={e} at={at} onLater={() => onLater(laterKey(e))} />

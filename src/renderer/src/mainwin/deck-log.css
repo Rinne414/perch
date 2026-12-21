@@ -1,6 +1,6 @@
 /* 簡報 deck: 經過 and the full record of one session. Tokens are in deck.css. */
 
-/* 經過 */
+/* 經過: every reply in the window, one line each */
 .bf-log {
   display: flex;
   flex-direction: column;
@@ -11,37 +11,32 @@
 }
 
 .bf-log--scroll {
-  max-height: calc(10 * 34px);
+  max-height: calc(10 * 36px);
   overflow-y: auto;
-}
-
-.bf-log li:nth-child(odd) {
-  background: rgba(var(--bf-ln), 0.045);
-  border-radius: 4px;
 }
 
 .bf-log button {
   display: grid;
   grid-template-columns: auto 14px minmax(0, 1fr);
-  gap: 10px;
+  gap: 12px;
   align-items: baseline;
   width: 100%;
-  min-height: 34px;
-  padding: 5px 8px;
+  min-height: 36px;
+  padding: 6px 10px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 8px;
   background: none;
   color: inherit;
   text-align: left;
 }
 
 .bf-log button:hover {
-  background: rgba(var(--bf-ac), 0.12);
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .bf-log time {
-  font: 14px var(--bf-mono);
-  color: var(--bf-hi);
+  font: 15px var(--bf-num);
+  color: var(--bf-tx3);
   white-space: nowrap;
 }
 
@@ -57,8 +52,12 @@
 }
 
 .bf-log-line b {
-  margin-right: 8px;
+  margin-right: 10px;
   font-weight: 600;
+  color: var(--bf-tx);
+}
+
+.bf-log-text {
   color: var(--bf-tx2);
 }
 
@@ -67,6 +66,13 @@
 }
 
 /* The full record of one session */
+.bf-record-head,
+.bf-turn {
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-radius);
+  background: var(--bf-surface);
+}
+
 .bf-record-head {
   flex-direction: row;
   flex-wrap: wrap;
@@ -119,7 +125,8 @@
 }
 
 .bf-said .who .bf-mono {
-  color: var(--bf-hi);
+  font-family: var(--bf-num);
+  color: var(--bf-tx2);
 }
 
 .bf-said .text {
@@ -130,7 +137,13 @@
 
 .bf-said.reply .text {
   padding: 12px 14px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.3);
+  border-radius: 10px;
+  background: var(--bf-bg);
   white-space: normal;
+}
+
+/* A reply read as Markdown: paragraphs keep more than a word or two on their last line. */
+.bf .md-p,
+.bf .md li {
+  text-wrap: pretty;
 }

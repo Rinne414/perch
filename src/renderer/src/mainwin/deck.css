@@ -1,57 +1,54 @@
 /*
  * 簡報 deck: the whole window wears it while the tab is open (.mw--deck on the window root).
- * Every colour and font is a token here; the frame, buttons, hero and layout follow.
+ * Graphite, with one light thing on it: the paper notes of 等你決定. Every colour and font is a
+ * token here; parts, lanes, cards and the log follow in their own files.
  */
 .mw--deck {
-  --bf-ln: 57, 208, 192;
-  --bf-ac: 57, 208, 192;
-  --bf-hi: #7ff5e8;
-  --bf-line: rgba(var(--bf-ln), 0.36);
-  --bf-line-2: rgba(var(--bf-ln), 0.17);
-  --bf-tx: rgba(238, 253, 251, 0.97);
-  --bf-tx2: rgba(212, 236, 234, 0.78);
-  --bf-tx3: rgba(186, 216, 214, 0.66);
-  --bf-wait: #ffcf6b;
-  --bf-run: #9db8ff;
-  --bf-done: #6ee7b0;
-  --bf-fail: #ff8a8a;
-  --bf-left: #8b93a7;
-  --bf-wait-rgb: 255, 207, 107;
-  --bf-run-rgb: 157, 184, 255;
-  --bf-done-rgb: 110, 231, 176;
-  --bf-fail-rgb: 255, 138, 138;
-  --bf-left-rgb: 139, 147, 167;
-  --bf-ink: #03211e;
-  --bf-base: #03080b;
+  --bf-bg: #1a1c20;
+  --bf-side: #15171a;
+  --bf-surface: #22252a;
+  --bf-raise: #2a2e34;
+  --bf-line: #33373e;
+  --bf-line-2: #434851;
+  --bf-tx: #eceef1;
+  --bf-tx2: #aab0b8;
+  --bf-tx3: #8a9099;
+  --bf-hi: #f4f5f7;
+  --bf-paper: #f1eee6;
+  --bf-ink: #1c1d20;
+  --bf-ink-2: #55575c;
+  --bf-paper-line: #cfc9bc;
+  --bf-wait: #e3708c;
+  --bf-wait-ink: #a8314f;
+  --bf-run: #9ab4d6;
+  --bf-done: #8cc9a0;
+  --bf-fail: #ff8a78;
+  --bf-left: #8a9099;
+  --bf-wait-rgb: 227, 112, 140;
+  --bf-run-rgb: 154, 180, 214;
+  --bf-done-rgb: 140, 201, 160;
+  --bf-fail-rgb: 255, 138, 120;
+  --bf-left-rgb: 138, 144, 153;
   --bf-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
-  --bf-num: 'Bahnschrift', 'DIN Alternate', 'Roboto Condensed', 'Cascadia Mono', sans-serif;
+  --bf-num: 'Bahnschrift', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
   --bf-ui: var(--font-ui);
-  --bf-gap: 16px;
+  --bf-gap: 24px;
+  --bf-radius: 14px;
   /* What a reply read as Markdown takes from the deck. */
-  --md-code-bg: rgba(57, 208, 192, 0.08);
-  --md-code-thumb: rgba(57, 208, 192, 0.3);
-  --md-mark: #39d0c0;
-  --md-rule: rgba(57, 208, 192, 0.17);
-  --md-th: rgba(212, 236, 234, 0.78);
+  --md-code-bg: rgba(255, 255, 255, 0.06);
+  --md-code-thumb: rgba(255, 255, 255, 0.22);
+  --md-mark: var(--bf-tx2);
+  --md-rule: var(--bf-line);
+  --md-th: var(--bf-tx2);
 
-  background:
-    radial-gradient(1100px 640px at 56% 40%, rgba(57, 208, 192, 0.115), transparent 64%),
-    radial-gradient(900px 560px at 0% 0%, rgba(84, 120, 255, 0.12), transparent 62%),
-    radial-gradient(800px 520px at 100% 100%, rgba(57, 208, 192, 0.07), transparent 62%),
-    radial-gradient(circle at 1px 1px, rgba(150, 255, 243, 0.085) 1px, transparent 1.7px) 0 0 / 24px 24px,
-    linear-gradient(180deg, #041016, var(--bf-base));
+  background: var(--bf-bg);
   color: var(--bf-tx);
 }
 
-/* The sidebar in the same skin: same items, places and sizes; only colours and borders change. */
+/* The sidebar in the same graphite: same items, places and sizes; only colours change. */
 .mw--deck .side {
-  background: linear-gradient(180deg, rgba(9, 22, 29, 0.9), rgba(4, 10, 14, 0.92));
-  border-right-color: var(--bf-line-2);
-}
-
-.mw--deck .brand {
-  font-family: var(--bf-mono);
-  letter-spacing: 0.03em;
+  background: var(--bf-side);
+  border-right-color: var(--bf-line);
 }
 
 .mw--deck .brand span,
@@ -60,49 +57,33 @@
   color: var(--bf-tx2);
 }
 
-.mw--deck .nav {
-  position: relative;
-}
-
 .mw--deck .nav:hover,
 .mw--deck .wc:hover {
-  background: rgba(var(--bf-ac), 0.12);
+  background: var(--bf-surface);
   color: var(--bf-tx);
 }
 
 .mw--deck .nav.on {
-  color: #fff;
-  background: linear-gradient(90deg, rgba(var(--bf-ac), 0.26), rgba(var(--bf-ac), 0.05));
-  box-shadow: inset 0 0 0 1px rgba(var(--bf-ac), 0.42);
-}
-
-.mw--deck .nav.on::before {
-  content: '';
-  position: absolute;
-  left: -10px;
-  top: 7px;
-  bottom: 7px;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: var(--bf-hi);
-  box-shadow: 0 0 10px var(--bf-hi);
+  color: var(--bf-tx);
+  background: var(--bf-raise);
+  box-shadow: none;
 }
 
 .mw--deck .nav .n {
-  font-family: var(--bf-mono);
+  font-family: var(--bf-num);
   color: var(--bf-tx3);
 }
 
 .mw--deck .nav.on .n {
-  color: var(--bf-hi);
+  color: var(--bf-wait);
 }
 
 .mw--deck .mw-pane {
-  padding: 0 24px 20px;
+  padding: 4px 32px 32px;
 }
 
 .mw--deck .mw-pane::-webkit-scrollbar-thumb {
-  background: var(--bf-line);
+  background: var(--bf-line-2);
 }
 
 /* Page */
@@ -118,7 +99,9 @@
 
 .bf h2,
 .bf h3,
-.bf p {
+.bf p,
+.bf dl,
+.bf dd {
   margin: 0;
 }
 
@@ -146,6 +129,7 @@
   white-space: nowrap;
 }
 
+/* State shapes: diamond waits, triangle runs, dot is done, ring was left, cross failed. */
 .bf-g {
   flex: none;
 }
@@ -170,21 +154,30 @@
   stroke: var(--bf-fail);
 }
 
-/* Layout: three columns from 2000 px, two from 1280, one below */
-.bf-grid {
+/* Under the timeline: three columns from 2000 px; from 1280 notes and reports side by side with the lists below; one column under that. */
+.bf-cols {
   display: grid;
-  gap: var(--bf-gap);
+  gap: var(--bf-gap) 32px;
+  align-items: start;
 }
 
-.bf-grid--three {
-  grid-template-columns: 600px minmax(0, 1fr) 680px;
+.bf-cols--three {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.9fr);
 }
 
-.bf-grid--two {
-  grid-template-columns: minmax(0, 1fr) clamp(480px, 38%, 560px);
+.bf-cols--two {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 }
 
-.bf-grid--one {
+.bf-cols--two .bf-col--todos {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--bf-gap) 32px;
+  align-items: start;
+}
+
+.bf-cols--one {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -195,40 +188,11 @@
   min-width: 0;
 }
 
-/* Panel frame: corner brackets, header strip, rule and counter */
+/* A section: a heading with its count and hint, then the body. No frame of its own. */
 .bf-pn {
-  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--bf-line);
-  border-radius: 12px;
-  background: linear-gradient(180deg, rgba(13, 31, 39, 0.88), rgba(6, 14, 19, 0.92));
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.6),
-    0 12px 32px rgba(0, 0, 0, 0.38),
-    0 0 28px rgba(var(--bf-ln), 0.08),
-    inset 0 1px 0 rgba(180, 255, 247, 0.11);
-}
-
-.bf-pn::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border: 2px solid var(--bf-hi);
-  border-radius: inherit;
-  pointer-events: none;
-  mask:
-    linear-gradient(#000 0 0) 0 0 / 22px 22px no-repeat,
-    linear-gradient(#000 0 0) 100% 0 / 22px 22px no-repeat,
-    linear-gradient(#000 0 0) 0 100% / 22px 22px no-repeat,
-    linear-gradient(#000 0 0) 100% 100% / 22px 22px no-repeat;
-  filter: drop-shadow(0 0 5px rgba(var(--bf-ln), 0.9));
-}
-
-.bf-pn--wait {
-  --bf-ln: 255, 207, 107;
-  --bf-hi: #ffe2a3;
 }
 
 .bf-pn--grow {
@@ -236,36 +200,26 @@
 }
 
 .bf-pn-h {
-  flex: none;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 10px;
-  min-height: 42px;
-  padding: 0 16px 0 18px;
-  border-bottom: 1px solid var(--bf-line-2);
-  border-radius: 12px 12px 0 0;
-  background: linear-gradient(90deg, rgba(var(--bf-ln), 0.13), rgba(var(--bf-ln), 0) 72%);
+  min-width: 0;
+  margin-bottom: 12px;
 }
 
 .bf-pn-h h2 {
-  font-size: 16px;
+  font-size: 19px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  color: #effffc;
   white-space: nowrap;
 }
 
-.bf-rule {
-  flex: 1;
-  min-width: 12px;
-  height: 1px;
-  background: linear-gradient(90deg, var(--bf-line), transparent);
+.bf-pn-h h2:focus-visible {
+  outline-offset: 4px;
 }
 
 .bf-n {
-  font: 600 16px var(--bf-mono);
-  color: var(--bf-hi);
-  text-shadow: 0 0 10px rgba(var(--bf-ln), 0.6);
+  font: 500 16px var(--bf-num);
+  color: var(--bf-tx3);
 }
 
 .bf-hint {
@@ -273,15 +227,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--bf-tx3);
 }
 
 .bf-pn-b {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 16px 12px;
+  gap: 14px;
   flex: 1;
   min-width: 0;
+}
+
+/* A framed surface, for lists and the timeline. */
+.bf-surface {
+  border: 1px solid var(--bf-line);
+  border-radius: var(--bf-radius);
+  background: var(--bf-surface);
 }

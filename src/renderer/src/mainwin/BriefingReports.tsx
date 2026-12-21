@@ -209,7 +209,6 @@ export function ReportsPanel({ briefing: b, tab, onTab }: Props): React.JSX.Elem
           每個 session 的報告
         </h2>
         <ReportTabs tab={tab} counts={counts} onTab={onTab} />
-        <span className="bf-rule" aria-hidden="true" />
         <span className="bf-hint" title="結論和留給你的事是從報告裡抓的">結論和留給你的事是從報告裡抓的</span>
       </div>
       <div className="bf-pn-b" id="bf-tabpanel" role="tabpanel" aria-labelledby={`bf-tab-${tab}`}>

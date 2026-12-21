@@ -30,43 +30,33 @@ export function Glyph({ state, size = 14, className }: GlyphProps): React.JSX.El
   )
 }
 
-/** "02", "12": the header counters keep two digits. */
-export const twoDigits = (n: number): string => String(n).padStart(2, '0')
-
 interface PanelProps {
   readonly id: string
   readonly title: string
-  readonly glyph?: SessionState
-  /** A short line on what the panel holds, between the rule and the counter. */
+  /** A short line on what the panel holds, after the title in a label's tone. */
   readonly hint?: string
   readonly count?: number
-  /** `wait` frames the panel amber; `grow` lets it take the column's free height. */
-  readonly variant?: 'wait' | 'grow'
-  /** Replaces the title row's start, for a tab list. */
-  readonly head?: React.ReactNode
-  readonly bodyClass?: string
+  /** `grow` lets the panel take the column's free height. */
+  readonly variant?: 'grow'
   readonly children: React.ReactNode
 }
 
-/** One framed panel: corner brackets, a header strip with title, rule, hint and counter. */
-export function Panel({ id, title, glyph, hint, count, variant, head, bodyClass, children }: PanelProps): React.JSX.Element {
+/** One section of the deck: a heading with its count and hint, then the body. */
+export function Panel({ id, title, hint, count, variant, children }: PanelProps): React.JSX.Element {
   return (
     <section className={['bf-pn', variant && `bf-pn--${variant}`].filter(Boolean).join(' ')} aria-labelledby={id}>
-      <div className={`bf-pn-h${head ? ' bf-pn-h--tabs' : ''}`}>
-        {glyph && <Glyph state={glyph} />}
-        <h2 id={id} className={head ? 'bf-vh' : undefined} tabIndex={-1}>
+      <div className="bf-pn-h">
+        <h2 id={id} tabIndex={-1}>
           {title}
         </h2>
-        {head}
-        <span className="bf-rule" aria-hidden="true" />
+        {count !== undefined && <span className="bf-n">{count}</span>}
         {hint && (
           <span className="bf-hint" title={hint}>
             {hint}
           </span>
         )}
-        {count !== undefined && <span className="bf-n">{twoDigits(count)}</span>}
       </div>
-      <div className={['bf-pn-b', bodyClass].filter(Boolean).join(' ')}>{children}</div>
+      <div className="bf-pn-b">{children}</div>
     </section>
   )
 }

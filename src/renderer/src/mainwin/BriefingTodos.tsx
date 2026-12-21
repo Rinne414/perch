@@ -58,12 +58,16 @@ interface Clock {
   readonly dayStartHour: number
 }
 
-function Source({ g, clock }: { g: TodoGroup; clock: Clock }): React.JSX.Element {
+/** The point and the report it comes from, as one button that opens that report. */
+function PointButton({ g, r, clock }: { g: TodoGroup; r: TodoRow; clock: Clock }): React.JSX.Element {
   const { select } = useSelection()
   const when = g.reportAt === null ? '' : `，${stampLabel(g.reportAt, clock.at, clock.dayStartHour)}`
   return (
-    <button className="bf-src" title="看這份報告" onClick={() => select(g.sessionId)}>
-      來自「{g.name}」{when}
+    <button className="bf-td-main" title="看這份報告" onClick={() => select(g.sessionId)}>
+      <span className="bf-tx">{r.text}</span>
+      <span className="bf-src">
+        來自「{g.name}」{when}
+      </span>
     </button>
   )
 }
@@ -83,8 +87,7 @@ function GroupRows({ g, hidden, actions, clock }: RowsProps): React.JSX.Element 
       {rows.map((r) => (
         <li key={r.key} className="bf-td">
           <button className="bf-cb" aria-label={`處理了：${r.text}`} title="處理了" onClick={(e) => actions.handled(g, r, e.currentTarget)} />
-          <span className="bf-tx">{r.text}</span>
-          <Source g={g} clock={clock} />
+          <PointButton g={g} r={r} clock={clock} />
           <button className="bf-b bf-b--sm" title="記成今天的待辦，放在這個專案下" onClick={(e) => actions.today(g, r, e.currentTarget)}>
             排到今天
           </button>

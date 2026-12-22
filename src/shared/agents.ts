@@ -58,6 +58,9 @@ export function resumeArgs(s: { agent: string; sessionId: string }): readonly st
   return Object.hasOwn(RESUME, s.agent) && SAFE_ID.test(s.sessionId) ? RESUME[s.agent](s.sessionId) : null
 }
 
+/** Ends a single-quoted path early: ' everywhere, its curly forms in PowerShell, and a control character acts as Enter. */
+const BREAKS_QUOTE = /['\u2018-\u201b\u0000-\u001f\u007f]/
+
 /**
  * A command that takes the person back into a session: go to its folder, then resume.
  * Single quotes keep the path literal in PowerShell and POSIX shells alike.
@@ -66,5 +69,5 @@ export function resumeCommand(s: { agent: string; sessionId: string; cwd: string
   const args = resumeArgs(s)
   if (!args) return null
   const resume = args.join(' ')
-  return s.cwd && !s.cwd.includes("'") ? `cd '${s.cwd}'; ${resume}` : resume
+  return s.cwd && !BREAKS_QUOTE.test(s.cwd) ? `cd '${s.cwd}'; ${resume}` : resume
 }

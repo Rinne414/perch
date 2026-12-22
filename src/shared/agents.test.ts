@@ -22,6 +22,10 @@ describe('resumeCommand', () => {
     expect(resumeCommand(session('claude-code', 'ok', "C:\\a'; calc; '"))).toBe('claude --resume ok')
     expect(resumeCommand(session('kiro', 'abc'))).toBeNull()
   })
+
+  test.each(['\u2018', '\u2019', '\u201a', '\u201b', '\n'])('a folder with %j, which PowerShell also reads as a quote or an Enter, is left out', (mark) => {
+    expect(resumeCommand(session('claude-code', 'ok', `C:\\a${mark}; calc; ${mark}`))).toBe('claude --resume ok')
+  })
 })
 
 describe('resumeArgs', () => {

@@ -9,6 +9,7 @@ import type { Log } from '../log'
 import { listEvents } from '../db/events'
 import { entryOf } from './calendar'
 import { dayLines } from './export'
+import { safeInline } from './noteSafety'
 
 /** Perch only ever writes inside this folder of the chosen vault. */
 export const OBSIDIAN_SUBFOLDER = 'Perch'
@@ -23,13 +24,12 @@ function entriesOf(db: DatabaseSync, day: string, dayStartHour: number): Timelin
     .filter((e): e is TimelineEntry => e !== null)
 }
 
-/** One day as an Obsidian note: the diary, what got done, then the day's events. Null for an empty day. */
-export function dayNoteMarkdown(db: DatabaseSync, day: string, dayStartHour: number): string | null {
+function noteOf(db: DatabaseSync, day: string, dayStartHour: number): { readonly markdown: string; readonly empty: boolean } {
   const entries = entriesOf(db, day, dayStartHour)
   const note = getDayNote(db, day).trim()
-  if (!entries.length && !note) return null
+  const empty = !entries.length && !note
   const done = entries.filter((e) => DONE_KINDS.has(e.kind))
-  return [
+  const markdown = [
     '---',
     `date: ${day}`,
     'source: Perch',
@@ -40,20 +40,29 @@ export function dayNoteMarkdown(db: DatabaseSync, day: string, dayStartHour: num
     '<!-- Perch 會改寫這個檔；想寫的話請寫在 Perch 日曆的「筆記」裡，這裡改的不會同步回去。 -->',
     '',
     ...(note ? ['## 筆記', '', note, ''] : []),
-    ...(done.length ? ['## 做完的事', '', ...done.map((e) => `- ${e.hasTime ? `${clock(e.at)} ` : ''}${e.title}`), ''] : []),
+    ...(done.length ? ['## 做完的事', '', ...done.map((e) => `- ${e.hasTime ? `${clock(e.at)} ` : ''}${safeInline(e.title)}`), ''] : []),
     ...(entries.length ? ['## 那天的經過', '', ...dayLines(entries), ''] : []),
+    ...(empty ? ['（這天沒有紀錄）', ''] : []),
   ]
     .join('\n')
     .trimEnd()
     .concat('\n')
+  return { markdown, empty }
+}
+
+/** One day as an Obsidian note: the diary, what got done, then the day's events. Null for an empty day. */
+export function dayNoteMarkdown(db: DatabaseSync, day: string, dayStartHour: number): string | null {
+  const { markdown, empty } = noteOf(db, day, dayStartHour)
+  return empty ? null : markdown
 }
 
 /** Writes <dir>/Perch/<day>.md when its content changed, so sync tools only see real changes. */
 export function writeObsidianDay(db: DatabaseSync, dir: string, day: string, dayStartHour: number): boolean {
-  const markdown = dayNoteMarkdown(db, day, dayStartHour)
-  if (markdown === null) return false
+  const { markdown, empty } = noteOf(db, day, dayStartHour)
   const folder = join(dir, OBSIDIAN_SUBFOLDER)
   const file = join(folder, `${day}.md`)
+  // An empty day gets no file; one that became empty is rewritten, so removed lines do not stay behind.
+  if (empty && !existsSync(file)) return false
   if (existsSync(file) && readFileSync(file, 'utf8') === markdown) return false
   mkdirSync(folder, { recursive: true })
   writeFileSync(file, markdown)

@@ -7,8 +7,8 @@
  */
 
 const FENCE = /^( {0,3})(`{3,}|~{3,})(.*)$/
-const IMAGE_OR_EMBED = /(?<!\\)!\[/g
-const HTML_TAG = /(?<!\\)<(?=[A-Za-z/!?])/g
+/** An image, an embed or an HTML tag, with the backslashes in front of it. */
+const LIVE = /(\\*)(?:!\[|<(?=[A-Za-z/!?]))/g
 
 const PLAIN_LANGUAGES: ReadonlySet<string> = new Set([
   'text', 'txt', 'plain', 'plaintext', 'log', 'console', 'output',
@@ -21,15 +21,47 @@ const PLAIN_LANGUAGES: ReadonlySet<string> = new Set([
   'diff', 'patch', 'markdown', 'md', 'dockerfile', 'makefile', 'cmake', 'nginx', 'vue', 'svelte',
 ])
 
-/** Escapes images, embeds and HTML tags in text that is not code. */
-const escapeLive = (text: string): string => text.replace(IMAGE_OR_EMBED, '\\![').replace(HTML_TAG, '\\<')
+/** Escapes images, embeds and HTML tags in text that is not code. An even run of backslashes escapes nothing. */
+const escapeLive = (text: string): string =>
+  text.replace(LIVE, (whole, slashes: string) => (slashes.length % 2 === 0 ? `${slashes}\\${whole.slice(slashes.length)}` : whole))
 
-/** One line made safe: escaped outside inline code spans; an unclosed backtick hides nothing. */
+const runAt = (line: string, from: number, char: string): number => {
+  let end = from
+  while (line[end] === char) end++
+  return end - from
+}
+
+/** Where the code span opened by `size` backticks closes (just past it), or -1. */
+function spanEnd(line: string, from: number, size: number): number {
+  for (let i = from; i < line.length; i++) {
+    const run = runAt(line, i, '`')
+    if (run === size) return i + run
+    if (run > 0) i += run - 1
+  }
+  return -1
+}
+
+/** One line made safe: escaped outside inline code spans; an unclosed or escaped backtick hides nothing. */
 export function safeInline(line: string): string {
-  const parts = line.split('`')
-  // With an odd number of backticks the last one opens nothing, so the text after it is plain text.
-  const lastPlain = parts.length % 2 === 0 ? parts.length - 1 : -1
-  return parts.map((part, i) => (i % 2 === 0 || i === lastPlain ? escapeLive(part) : part)).join('`')
+  let out = ''
+  let plain = 0
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '\\') {
+      i++ // The next character is taken as written, a backtick included.
+      continue
+    }
+    const size = runAt(line, i, '`')
+    if (size === 0) continue
+    const end = spanEnd(line, i + size, size)
+    if (end === -1) {
+      i += size - 1
+      continue
+    }
+    out += escapeLive(line.slice(plain, i)) + line.slice(i, end)
+    plain = end
+    i = end - 1
+  }
+  return out + escapeLive(line.slice(plain))
 }
 
 function safeFenceInfo(info: string): string {

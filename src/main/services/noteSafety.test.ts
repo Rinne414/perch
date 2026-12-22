@@ -73,3 +73,19 @@ describe('safeInline', () => {
     expect(safeInline(`${BT}dataviewjs ![[x]] <b>`)).toBe(`${BT}dataviewjs \\![[x]] \\<b>`)
   })
 })
+
+describe('marks that only look escaped or quoted', () => {
+  test('an even number of backslashes escapes nothing, so the tag still gets one', () => {
+    expect(safeInline('a \\\\<img src=x>')).toBe('a \\\\\\<img src=x>')
+    expect(safeInline('a \\<img src=x>')).toBe('a \\<img src=x>')
+  })
+
+  test('an escaped backtick opens no code, so what follows it is escaped', () => {
+    expect(safeInline('\\` <img src=x> `')).toBe('\\` \\<img src=x> `')
+  })
+
+  test('a code span closes only at as many backticks as opened it', () => {
+    expect(safeInline('``a ` <b>`` <b>')).toBe('``a ` <b>`` \\<b>')
+    expect(safeInline('`` <b> `')).toBe('`` \\<b> `')
+  })
+})

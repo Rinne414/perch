@@ -18,6 +18,7 @@ import { listClips } from '../db/clips'
 import { listReportFiles, type ReportFile } from '../db/reportFiles'
 import { entryOf } from './calendar'
 import { clipFilePath } from './clips'
+import { safeInline } from './noteSafety'
 
 /** Bumped when the JSON layout changes in a way a reader has to know about. */
 export const EXPORT_FORMAT = 1
@@ -81,8 +82,8 @@ const KIND_LABEL: Readonly<Record<EntryKind, string>> = {
   power: '關機',
 }
 
-/** Keeps a title on its own list line. */
-const oneLine = (text: string): string => text.replace(/\s*\n\s*/g, ' ')
+/** Keeps a title on its own list line, with pictures and HTML in it as plain text. */
+const oneLine = (text: string): string => safeInline(text.replace(/\s*\r?\n\s*/g, ' '))
 
 function whenLabel(item: Item): string {
   const parts: string[] = []

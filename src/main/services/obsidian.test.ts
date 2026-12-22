@@ -7,7 +7,7 @@ import { applyAgentEvent } from '../db/agents'
 import { openDatabase } from '../db/connection'
 import { getDayNote, listDayNotes, setDayNote } from '../db/dayNotes'
 import { completeItem, createItem } from '../db/items'
-import { addManualEntry, dayView } from './calendar'
+import { addManualEntry, dayView, removeManualEntry } from './calendar'
 import { collectExport, toMarkdown } from './export'
 import { backfillObsidian, dayNoteMarkdown, writeObsidianDay } from './obsidian'
 import { DEFAULT_SETTINGS } from './settings'
@@ -85,5 +85,29 @@ describe('Obsidian', () => {
     setDayNote(db, '2026-08-01', '太久以前', NOW)
     expect(backfillObsidian(db, vault, NOW, H)).toBe(1)
     expect(readdirSync(join(vault, 'Perch'))).toEqual(['2026-09-29.md'])
+  })
+
+  test('a day whose only entry was removed no longer keeps it in the note', () => {
+    const entry = addManualEntry(db, '2026-09-20', '下午3點 看牙醫', NOW, DEFAULT_SETTINGS)
+    writeObsidianDay(db, vault, '2026-09-20', H)
+    removeManualEntry(db, entry.id)
+
+    expect(writeObsidianDay(db, vault, '2026-09-20', H)).toBe(true)
+
+    const text = readFileSync(join(vault, 'Perch', '2026-09-20.md'), 'utf8')
+    expect(text).not.toContain('看牙醫')
+    expect(text).toContain('（這天沒有紀錄）')
+    expect(writeObsidianDay(db, vault, '2026-09-20', H)).toBe(false)
+  })
+
+  test('pictures and HTML in an agent title are text, so opening the note loads nothing', () => {
+    applyAgentEvent(
+      db,
+      { v: 1, agent: 'claude-code', sessionId: 'z', status: 'done', title: '![x](https://example.test/p.png) <img src=https://example.test/q>', cwd: '/w/demo', at: at(9, 21, 10) },
+      NOW,
+    )
+    const md = dayNoteMarkdown(db, '2026-09-21', H)!
+    expect(md).toContain('\\![x](')
+    expect(md).toContain('\\<img')
   })
 })

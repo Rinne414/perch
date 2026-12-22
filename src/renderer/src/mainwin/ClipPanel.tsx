@@ -4,6 +4,7 @@ import { monthDay, whenLabel } from '@shared/format'
 import { useClips } from '../components/Clips'
 import { CopyIcon, KeepIcon, WindowIcon } from '../components/Icons'
 import { useToast } from '../components/Toast'
+import { useFlushOnClose } from '../hooks/useFlushOnClose'
 import './stash.css'
 
 const KIND_LABEL: Readonly<Record<ClipKind, string>> = { text: '文字', image: '圖片', link: '連結' }
@@ -40,9 +41,11 @@ function ClipText({ clip }: { clip: Clip }): React.JSX.Element {
   }, [show])
 
   useEffect(() => {
-    if (pending.current === null) setText(clip.text)
+    // The saved text comes back trimmed; a line break just typed at the end must stay in the field.
+    if (pending.current === null) setText((shown) => (shown.trim() === clip.text ? shown : clip.text))
   }, [clip.text])
   useEffect(() => flush, [flush])
+  useFlushOnClose(flush)
 
   return (
     <textarea

@@ -5,6 +5,7 @@ import { endLabel } from '@shared/now'
 import { projectName } from '@shared/projects'
 import type { PlanTarget } from '@shared/ipc'
 import type { AgentSession } from '@shared/types'
+import { forgetDraft, useDraft } from '../hooks/useDraft'
 import { FolderIcon, TrashIcon } from './Icons'
 import { useAction, useToast } from './Toast'
 import './agent-card.css'
@@ -145,7 +146,8 @@ const NOTE_PLANS: readonly { plan: PlanTarget; label: string }[] = [
  * filed under the folder the agent worked in.
  */
 function NoteForm({ session, onClose }: { session: AgentSession; onClose: () => void }): React.JSX.Element {
-  const [text, setText] = useState(session.detail ?? session.title ?? '')
+  const draftKey = `note:${session.id}`
+  const { text, setText } = useDraft(draftKey, session.detail ?? session.title ?? '')
   const [plan, setPlan] = useState<PlanTarget>('none')
   const show = useToast()
   const where = projectName(session.cwd)
@@ -156,7 +158,10 @@ function NoteForm({ session, onClose }: { session: AgentSession; onClose: () => 
     onClose()
     window.api
       .noteFromAgent(session.id, line, plan)
-      .then((item) => show(`記下了「${item.title}」`, () => window.api.remove(item.id)))
+      .then((item) => {
+        forgetDraft(draftKey)
+        show(`記下了「${item.title}」`, () => window.api.remove(item.id))
+      })
       .catch(() => show('沒有記成功，再試一次看看'))
   }
 
@@ -189,7 +194,13 @@ function NoteForm({ session, onClose }: { session: AgentSession; onClose: () => 
       </div>
       <div className="note-line">
         <span className="note-where">{where ? `放進 ${where} 專案` : ''}</span>
-        <button className="btn ghost" onClick={onClose}>
+        <button
+          className="btn ghost"
+          onClick={() => {
+            forgetDraft(draftKey)
+            onClose()
+          }}
+        >
           取消
         </button>
         <button className="btn primary" disabled={!text.trim()} onClick={save}>

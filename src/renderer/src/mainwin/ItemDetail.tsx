@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { monthDay } from '@shared/format'
 import type { Item } from '@shared/types'
 import { CheckIcon, TrashIcon, WindowIcon } from '../components/Icons'
 import { Dates, TitleField } from '../components/ItemFields'
+import { useDraft } from '../hooks/useDraft'
 import { sourceLabel } from './TaskRow'
 import { useAction } from '../components/Toast'
 import { useDrop, useRemove } from '../components/useRemove'
@@ -20,17 +20,15 @@ interface Props {
 const NUDGE_AFTER = 3
 
 function Steps({ parent, steps }: { parent: Item; steps: readonly Item[] }): React.JSX.Element {
-  const [text, setText] = useState('')
+  const { text, setText, send } = useDraft(`step:${parent.id}`)
   const run = useAction()
   const remove = useRemove()
   const firstOpen = steps.find((s) => s.doneAt === null)?.id
   const done = steps.filter((s) => s.doneAt !== null).length
 
   const add = (): void => {
-    const title = text.trim()
-    if (!title) return
-    setText('')
-    run(() => window.api.addStep(parent.id, title))
+    if (!text.trim()) return
+    run(() => send((title) => window.api.addStep(parent.id, title.trim())))
   }
 
   return (

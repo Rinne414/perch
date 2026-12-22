@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import { parseCapture } from '@shared/capture'
-import { clock, monthDay } from '@shared/format'
+import { clock, dueDate } from '@shared/format'
 import { DEFAULT_REMIND_MINUTES } from '@shared/schedule'
 import { parseWeekly, weeklyLabel } from '@shared/weekly'
 import type { CaptureTarget } from '@shared/ipc'
 import type { Item } from '@shared/types'
+import { useDraft } from '../hooks/useDraft'
 import './capture-field.css'
 
 interface Props {
+  /** Also the name its unsaved text is kept under. */
   readonly id: string
   readonly target: CaptureTarget
   readonly dayStartHour: number
@@ -22,13 +24,13 @@ const hintFor = (target: CaptureTarget): string => (target === 'today' ? 'Enter 
 /** One line in, one item out. Shows what date it read while you type. */
 export function CaptureField(props: Props): React.JSX.Element {
   const { id, target, dayStartHour, placeholder, autoFocus, onSaved, onEscape } = props
-  const [text, setText] = useState('')
+  const { text, setText, send } = useDraft(id)
   const [error, setError] = useState<string | null>(null)
 
   const weekly = useMemo(() => (text.trim() ? parseWeekly(text) : null), [text])
   const parsed = useMemo(() => (text.trim() ? parseCapture(text, Date.now(), dayStartHour) : null), [text, dayStartHour])
   const dateLabel =
-    parsed?.dueAt != null ? `${monthDay(parsed.dueAt)}${parsed.dueHasTime ? ` ${clock(parsed.dueAt)}` : ''}` : null
+    parsed?.dueAt != null ? `${dueDate(parsed.dueAt, Date.now())}${parsed.dueHasTime ? ` ${clock(parsed.dueAt)}` : ''}` : null
   const hint =
     error ??
     (weekly ? (
@@ -45,10 +47,8 @@ export function CaptureField(props: Props): React.JSX.Element {
 
   const save = (): void => {
     if (!text.trim()) return
-    window.api
-      .capture(text, target)
+    send((line) => window.api.capture(line, target))
       .then((item) => {
-        setText('')
         setError(null)
         onSaved?.(item)
       })
@@ -69,8 +69,9 @@ export function CaptureField(props: Props): React.JSX.Element {
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.nativeEvent.isComposing) save()
           if (e.key === 'Escape') {
-            setText('')
-            onEscape?.()
+            // Esc only leaves the field; what was typed stays for next time.
+            if (onEscape) onEscape()
+            else e.currentTarget.blur()
           }
         }}
       />

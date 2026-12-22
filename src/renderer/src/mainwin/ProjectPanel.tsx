@@ -7,6 +7,7 @@ import { FolderButton, ResumeButton } from '../components/AgentCard'
 import { CheckIcon, TrashIcon, WindowIcon } from '../components/Icons'
 import { useAction } from '../components/Toast'
 import { useRemove } from '../components/useRemove'
+import { useDraft } from '../hooks/useDraft'
 import './panel.css'
 
 /** undefined while loading; null when no agent worked in that folder (any more). */
@@ -52,16 +53,14 @@ interface Props {
 export function ProjectPanel({ cwd, at, dayStartHour, onClose }: Props): React.JSX.Element | null {
   const detail = useProjectDetail(cwd)
   const run = useAction()
-  const [text, setText] = useState('')
+  const { text, setText, send } = useDraft(`project:${cwd}`)
   if (detail === undefined) return <aside className="item-panel project-panel" aria-busy="true" />
   if (detail === null) return null
 
   const { project, sessions, items } = detail
   const add = (): void => {
-    const line = text.trim()
-    if (!line) return
-    setText('')
-    run(() => window.api.captureForProject(line, cwd))
+    if (!text.trim()) return
+    run(() => send((line) => window.api.captureForProject(line.trim(), cwd)))
   }
 
   return (

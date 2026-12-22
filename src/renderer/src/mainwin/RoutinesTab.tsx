@@ -7,7 +7,8 @@ import { nextOccurrence, rhythmLabel, scheduleLabel } from '@shared/schedule'
 import { CheckIcon, PlusIcon } from '../components/Icons'
 import { nextLabel } from '../components/ScheduleRow'
 import { useCompleting } from '../float/rows'
-import { RoutineForm, type RoutineDraft } from './RoutineForm'
+import { draftOf, forgetDraft } from '../hooks/useDraft'
+import { NEW_ROUTINE_DRAFT, RoutineForm, type RoutineDraft } from './RoutineForm'
 import { RoutineHistoryPanel } from './RoutineHistory'
 import { useAction } from '../components/Toast'
 import { useRemove } from '../components/useRemove'
@@ -116,7 +117,7 @@ const SECTIONS = [
   { id: 'trackers', title: '只記上次', pick: (r: RoutineState) => r.dueIn === null && r.item.schedule === null },
 ] as const
 
-const draftOf = (s: RoutineState): RoutineDraft => ({
+const formOf = (s: RoutineState): RoutineDraft => ({
   title: s.item.title,
   intervalDays: s.item.intervalDays,
   schedule: s.item.schedule,
@@ -124,7 +125,7 @@ const draftOf = (s: RoutineState): RoutineDraft => ({
 })
 
 export function RoutinesTab({ payload, at }: { payload: MainPayload; at: number }): React.JSX.Element {
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState(() => draftOf(NEW_ROUTINE_DRAFT) !== null)
   const [editing, setEditing] = useState<string | null>(null)
   const [history, setHistory] = useState<string | null>(null)
   const run = useAction()
@@ -135,7 +136,7 @@ export function RoutinesTab({ payload, at }: { payload: MainPayload; at: number 
         return (
           <RoutineForm
             key={s.item.id}
-            initial={draftOf(s)}
+            initial={formOf(s)}
             submitLabel="儲存"
             onCancel={() => setEditing(null)}
             onSubmit={(d) => {
@@ -185,7 +186,16 @@ export function RoutinesTab({ payload, at }: { payload: MainPayload; at: number 
             onCancel={() => setAdding(false)}
             onSubmit={(d) => {
               setAdding(false)
-              run(() => window.api.createRoutine(d.title, d.intervalDays, d.schedule, d.monthly))
+              run(() =>
+                window.api.createRoutine(d.title, d.intervalDays, d.schedule, d.monthly).then(
+                  () => forgetDraft(NEW_ROUTINE_DRAFT),
+                  (err: unknown) => {
+                    // The form comes back as it was filled in.
+                    setAdding(true)
+                    throw err
+                  },
+                ),
+              )
             }}
           />
         </ul>

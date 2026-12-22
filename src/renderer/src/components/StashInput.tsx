@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { tagsOf, type Clip } from '@shared/clips'
+import { useDraft } from '../hooks/useDraft'
 import { useToast } from './Toast'
 
 /** Turns a paste or a drop into clips: pictures become files, words become text. Resolves to what was added. */
@@ -73,7 +74,7 @@ function MemoHint({ writing, text, retentionDays }: HintProps): React.JSX.Elemen
       {writing ? (
         <>
           <span>
-            <b>Enter</b> 存 · <b>Shift+Enter</b> 換行 · <b>Esc</b> 清掉
+            <b>Enter</b> 存 · <b>Shift+Enter</b> 換行 · <b>Esc</b> 離開，字會留著
           </span>
           {tags.length > 0 && (
             <span>
@@ -108,19 +109,13 @@ export function StashInput({ retentionDays, wide = false, onAdded }: Props): Rea
   const show = useToast()
   const take = useTake(onAdded)
   useWindowPaste(take)
-  const [text, setText] = useState('')
+  const { text, setText, send } = useDraft('memo')
   const [focused, setFocused] = useState(false)
   const [over, setOver] = useState(false)
-  const [saving, setSaving] = useState(false)
 
   const save = (): void => {
-    if (!text.trim() || saving) return
-    setSaving(true)
-    window.api
-      .addTextClip(text, true)
-      .then(() => setText(''))
-      .catch(() => show('沒有存成功，再試一次看看'))
-      .finally(() => setSaving(false))
+    if (!text.trim()) return
+    send((memo) => window.api.addTextClip(memo, true)).catch(() => show('沒有存成功，再試一次看看'))
   }
 
   return (
@@ -159,10 +154,10 @@ export function StashInput({ retentionDays, wide = false, onAdded }: Props): Rea
               e.preventDefault()
               save()
             }
-            if (e.key === 'Escape') setText('')
+            if (e.key === 'Escape') e.currentTarget.blur()
           }}
         />
-        <button className={`btn${text.trim() ? ' primary' : ''}`} disabled={!text.trim() || saving} onClick={save}>
+        <button className={`btn${text.trim() ? ' primary' : ''}`} disabled={!text.trim()} onClick={save}>
           存
         </button>
       </div>

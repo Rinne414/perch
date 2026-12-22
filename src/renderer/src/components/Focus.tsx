@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FocusState } from '@shared/ipc'
 import type { Item } from '@shared/types'
+import { useDraft } from '../hooks/useDraft'
 import { PlayIcon } from './Icons'
+import { useAction } from './Toast'
 import './focus.css'
 
 const FIVE_MIN_MS = 5 * 60_000
@@ -74,10 +76,11 @@ function Running({ focus, onStopped }: { focus: FocusState; onStopped: (minutes:
 
 /** After stopping: say how long it was, and while it is fresh, offer to tick the step or write the next one. */
 function Afterwards({ item, stepId, minutes, onDone }: { item: Item; stepId: string | null; minutes: number; onDone: () => void }): React.JSX.Element {
-  const [next, setNext] = useState('')
+  const { text: next, setText: setNext, send } = useDraft(`next:${item.id}`)
+  const run = useAction()
   const add = (): void => {
     if (!next.trim()) return
-    void window.api.addStep(item.id, next.trim()).then(onDone)
+    run(() => send((title) => window.api.addStep(item.id, title.trim())).then(onDone))
   }
   return (
     <div className="focus-after">

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { DEFAULT_REMIND_MINUTES, normaliseTime } from '@shared/schedule'
 import type { MonthlyRule, RoutineSchedule, ScheduleSlot } from '@shared/types'
+import { draftOf, forgetDraft, keepDraft } from '../hooks/useDraft'
 
 const MAX_DAYS = 3650
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -132,14 +133,50 @@ function MonthDays({ rule, onChange }: { rule: MonthlyRule; onChange: (next: Mon
   )
 }
 
+/** What the form holds while it is being filled in. */
+interface Fields {
+  readonly title: string
+  readonly kind: Kind
+  readonly days: string
+  readonly times: Times
+  readonly remind: number | null
+  readonly monthly: MonthlyRule
+}
+
+const fieldsOf = (initial?: Props['initial']): Fields => ({
+  title: initial?.title ?? '',
+  kind: kindOf(initial),
+  days: String(initial?.intervalDays ?? 7),
+  times: timesOf(initial?.schedule),
+  remind: initial?.schedule ? initial.schedule.remindMinutes : DEFAULT_REMIND_MINUTES,
+  monthly: initial?.monthly ?? { days: [], leadDays: 0 },
+})
+
+/** A new routine half filled in: kept until it is created or 取消 is pressed. */
+export const NEW_ROUTINE_DRAFT = 'routine-new'
+
+function savedFields(): Fields | null {
+  try {
+    const saved = JSON.parse(draftOf(NEW_ROUTINE_DRAFT) ?? 'null') as Partial<Fields> | null
+    return saved ? { ...fieldsOf(), ...saved } : null
+  } catch {
+    return null
+  }
+}
+
 /** New or edited routine: fixed weekly times, days of every month, every N days, or only "last time". */
 export function RoutineForm({ initial, submitLabel, onSubmit, onCancel }: Props): React.JSX.Element {
-  const [title, setTitle] = useState(initial?.title ?? '')
-  const [kind, setKind] = useState<Kind>(kindOf(initial))
-  const [days, setDays] = useState(String(initial?.intervalDays ?? 7))
-  const [times, setTimes] = useState<Times>(timesOf(initial?.schedule))
-  const [remind, setRemind] = useState<number | null>(initial?.schedule ? initial.schedule.remindMinutes : DEFAULT_REMIND_MINUTES)
-  const [monthly, setMonthly] = useState<MonthlyRule>(initial?.monthly ?? { days: [], leadDays: 0 })
+  const [start] = useState(() => (initial ? fieldsOf(initial) : (savedFields() ?? fieldsOf())))
+  const [title, setTitle] = useState(start.title)
+  const [kind, setKind] = useState<Kind>(start.kind)
+  const [days, setDays] = useState(start.days)
+  const [times, setTimes] = useState<Times>(start.times)
+  const [remind, setRemind] = useState<number | null>(start.remind)
+  const [monthly, setMonthly] = useState<MonthlyRule>(start.monthly)
+  const isNew = initial === undefined
+  useEffect(() => {
+    if (isNew) keepDraft(NEW_ROUTINE_DRAFT, title.trim() ? JSON.stringify({ title, kind, days, times, remind, monthly } satisfies Fields) : null)
+  }, [isNew, title, kind, days, times, remind, monthly])
 
   const n = Number(days)
   const slots = kind === 'schedule' ? slotsFrom(times) : null
@@ -222,7 +259,13 @@ export function RoutineForm({ initial, submitLabel, onSubmit, onCancel }: Props)
         )}
       </div>
       <div className="line form-actions">
-        <button className="btn ghost" onClick={onCancel}>
+        <button
+          className="btn ghost"
+          onClick={() => {
+            if (isNew) forgetDraft(NEW_ROUTINE_DRAFT)
+            onCancel()
+          }}
+        >
           取消
         </button>
         <button className="btn primary" disabled={!valid} onClick={submit}>

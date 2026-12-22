@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { addDays, dayKey } from '@shared/day'
 import { clock, dayLabel } from '@shared/format'
 import type { PlanTarget } from '@shared/ipc'
 import type { Item } from '@shared/types'
 import { DueEditor } from './DueEditor'
+import { useFlushOnClose } from '../hooks/useFlushOnClose'
 import { useAction } from './Toast'
 import './item-fields.css'
 
@@ -47,12 +48,20 @@ export function TitleField({ item, autoFocus, onDone }: TitleFieldProps): React.
     saved.current = next
     run(() => window.api.rename(item.id, next))
   }
+  // A closing window sends no blur: save what stands in the field then.
+  const field = useRef<HTMLInputElement>(null)
+  const flush = useRef(() => undefined as void)
+  flush.current = () => {
+    if (field.current && !closing.current) save(field.current.value)
+  }
+  useFlushOnClose(useCallback(() => flush.current(), []))
   const close = (): void => {
     closing.current = true
     onDone?.()
   }
   return (
     <input
+      ref={field}
       className="detail-title"
       value={title}
       aria-label="名稱"

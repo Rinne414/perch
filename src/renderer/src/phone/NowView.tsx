@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ago, clock } from '@shared/format'
 import type { PhoneAgent, PhoneSnapshot, PhoneTarget, PhoneTodo } from '@shared/phone'
 import { countdownReason, powerSummary } from '@shared/power'
+import { useDraft } from '../hooks/useDraft'
 import { call, messageOf } from './api'
 import { GpuLines, PowerSheet } from './PowerSheet'
 import { canPush, disablePush, enablePush } from './push'
@@ -184,13 +185,12 @@ function NotifyRow({ on, refresh }: { on: boolean; refresh: () => void }): React
 
 function CaptureBar({ refresh }: { refresh: () => void }): React.JSX.Element {
   const [target, setTarget] = useState<PhoneTarget>('today')
-  const [text, setText] = useState('')
+  const { text, setText, send } = useDraft('capture')
   const [note, setNote] = useState<string | null>(null)
   const save = (): void => {
     if (!text.trim()) return
-    call('POST', '/api/capture', { text, target })
+    send((line) => call('POST', '/api/capture', { text: line, target }))
       .then(() => {
-        setText('')
         setNote('記下了')
         refresh()
       })

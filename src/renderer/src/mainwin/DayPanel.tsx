@@ -8,6 +8,8 @@ import { FolderButton } from '../components/AgentCard'
 import { CheckIcon, WindowIcon } from '../components/Icons'
 import { useCompleting } from '../float/rows'
 import { useAction, useToast } from '../components/Toast'
+import { draftOf, keepDraft, useDraft } from '../hooks/useDraft'
+import { useFlushOnClose } from '../hooks/useFlushOnClose'
 
 /** "今天", "明天", "3 天前", "5 天後". */
 function relationLabel(day: string, today: string): string {
@@ -115,15 +117,14 @@ function DayNote({ day, initial }: { day: string; initial: string }): React.JSX.
     [day],
   )
 
-  // Leaving the day (or the tab) must not lose the last few words.
-  useEffect(
-    () => () => {
-      if (!pending.current) return
-      window.clearTimeout(pending.current.timer)
-      void window.api.setDayNote(day, pending.current.text)
-    },
-    [day],
-  )
+  // Leaving the field, the day, the tab or the window must not lose the last few words.
+  const flush = useCallback(() => {
+    if (!pending.current) return
+    window.clearTimeout(pending.current.timer)
+    save(pending.current.text)
+  }, [save])
+  useEffect(() => flush, [flush])
+  useFlushOnClose(flush)
 
   const change = (value: string): void => {
     setText(value)
@@ -149,25 +150,26 @@ function DayNote({ day, initial }: { day: string; initial: string }): React.JSX.
         value={text}
         placeholder="今天過得怎樣？想到什麼都可以寫"
         onChange={(e) => change(e.target.value)}
+        onBlur={flush}
       />
     </div>
   )
 }
 
 interface LineInputProps {
+  /** What its unsaved text is kept under. */
+  readonly draft: string
   readonly placeholder: string
   readonly label: string
   readonly onEnter: (text: string) => Promise<unknown>
 }
 
-function LineInput({ placeholder, label, onEnter }: LineInputProps): React.JSX.Element {
-  const [text, setText] = useState('')
+function LineInput({ draft, placeholder, label, onEnter }: LineInputProps): React.JSX.Element {
+  const { text, setText, send } = useDraft(draft)
   const show = useToast()
   const submit = (): void => {
     if (!text.trim()) return
-    onEnter(text)
-      .then(() => setText(''))
-      .catch(() => show('沒有記上，可能是未來的時間，或看不懂'))
+    send(onEnter).catch(() => show('沒有記上，可能是未來的時間，或看不懂'))
   }
   return (
     <input
@@ -183,7 +185,12 @@ function LineInput({ placeholder, label, onEnter }: LineInputProps): React.JSX.E
 
 /** A line added on a future day: planned for that day, or due that day (a deadline with a reminder). */
 function AddOnDay({ day }: { day: string }): React.JSX.Element {
-  const [due, setDue] = useState(false)
+  // A line left half typed comes back with the choice made for it.
+  const [due, choose] = useState(() => draftOf(`day:${day}`) !== null && draftOf(`day-due:${day}`) !== null)
+  const setDue = (on: boolean): void => {
+    keepDraft(`day-due:${day}`, on ? 'due' : null)
+    choose(on)
+  }
   return (
     <div className="add-on-day">
       <div className="seg" role="radiogroup" aria-label="加在這天的方式">
@@ -195,6 +202,7 @@ function AddOnDay({ day }: { day: string }): React.JSX.Element {
         </button>
       </div>
       <LineInput
+        draft={`day:${day}`}
         label={due ? '這天截止的事' : '在這天加一件事'}
         placeholder={due ? '例：下午5點 交報告' : '在這天加一件事…'}
         onEnter={(t) => window.api.captureOn(t, day, due)}
@@ -315,9 +323,9 @@ export function DayPanel({ day, today, dayStartHour }: DayPanelProps): React.JSX
       {quiet && <p className="faint">{lookingBack ? '這天沒有紀錄。' : '這天還沒有排任何事。'}</p>}
       <div className="day-input">
         {lookingBack ? (
-          <LineInput label="補記一筆" placeholder="補記一筆，例：下午3點 跟客戶開會" onEnter={(t) => window.api.addManualEntry(day, t)} />
+          <LineInput key={day} draft={`log:${day}`} label="補記一筆" placeholder="補記一筆，例：下午3點 跟客戶開會" onEnter={(t) => window.api.addManualEntry(day, t)} />
         ) : (
-          <AddOnDay day={day} />
+          <AddOnDay key={day} day={day} />
         )}
       </div>
     </aside>

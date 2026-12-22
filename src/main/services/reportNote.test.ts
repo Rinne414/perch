@@ -192,3 +192,9 @@ describe('notes say Perch rewrites them (item 11)', () => {
     expect(briefingNoteMarkdown(b)).toContain(`# 簡報 2026-11-11\n\n${comment}\n`)
   })
 })
+
+test('a crafted folder or session id cannot put a Templater command or a picture into a note', () => {
+  const note = sessionNoteMarkdown(session({ id: 'x:<%* a() %>', cwd: 'C:\\code\\<%* b() %>![x](y)' }), [], 4)
+  expect(note).not.toContain('<%')
+  expect(note).toContain('在 < %* b() %>\\![x](y)')
+})

@@ -149,3 +149,16 @@ describe('text that two parsers could read differently', () => {
     expect(safeQuote('%% hidden %%')).toBe('\\%\\% hidden \\%\\%')
   })
 })
+
+describe('what other plugins and line breaks would let through', () => {
+  test('a title with line breaks stays one line, so no code block can start in it', () => {
+    expect(safeInline('a\n```dataviewjs\r\nx()\n```')).toBe('a ```dataviewjs x() ```')
+    expect(safeInline('a `x\n<img src=x>` b')).toBe('a `x <img src=x>` b')
+  })
+
+  test('a Templater command is broken up in text, inline code and code blocks', () => {
+    expect(safeInline('<% a %> `<%* b %>`')).toBe('< % a %> `< %* b %>`')
+    expect(safeQuote(`${BT}js\n<%* c %>\n${BT}`)).toBe(`${BT}js\n< %* c %>\n${BT}`)
+    expect(safeQuote('<%% d')).not.toContain('<%')
+  })
+})

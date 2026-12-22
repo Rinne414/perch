@@ -55,6 +55,12 @@ function spanEnd(line: string, from: number, size: number): number {
   return -1
 }
 
+/** Templater runs `<% … %>` wherever it stands in a file, code blocks and front matter included, so the mark itself is broken up. */
+export const breakTemplates = (text: string): string => text.replaceAll('<%', '< %')
+
+/** Text from elsewhere on one line: a line break in a title could start a code block. */
+const onOneLine = (text: string): string => (/[\r\n]/.test(text) ? text.split(/[\r\n]+/).map((part) => part.trim()).join(' ') : text)
+
 /** Dataview runs inline code that starts with one of these. */
 const INLINE_QUERY = /^\s*\$?=/
 
@@ -69,8 +75,9 @@ const asText = (span: string): string => escapeLive(span.replace(/[\\`$]/g, '\\$
  * escaped too, since Markdown would pair them with one on the next line; so are those of a plugin query, and in a
  * table those of code with a pipe in it, which would be cut in two there.
  */
-export function safeInline(line: string, inTable = false): string {
-  const prose = (text: string): string => escapeLive(withoutMath(text))
+export function safeInline(text: string, inTable = false): string {
+  const line = breakTemplates(onOneLine(text))
+  const prose = (part: string): string => escapeLive(withoutMath(part))
   let out = ''
   let plain = 0
   for (let i = 0; i < line.length; i++) {
@@ -144,7 +151,7 @@ function codeBlock(open: Fence, body: readonly string[]): string[] {
 
 /** A reply or prompt made safe to quote in a note; ordinary Markdown comes through unchanged. */
 export function safeQuote(text: string): string {
-  const lines = text.replace(/\r\n?/g, '\n').split('\n')
+  const lines = breakTemplates(text).replace(/\r\n?/g, '\n').split('\n')
   const inTable = tableLines(lines)
   const out: string[] = []
   for (let i = 0; i < lines.length; i++) {

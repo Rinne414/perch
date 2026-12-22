@@ -82,8 +82,8 @@ const KIND_LABEL: Readonly<Record<EntryKind, string>> = {
   power: '關機',
 }
 
-/** Keeps a title on its own list line, with pictures and HTML in it as plain text. */
-const oneLine = (text: string): string => safeInline(text.replace(/\s*\r?\n\s*/g, ' '))
+/** A title on its own list line, with pictures and HTML in it as plain text. */
+const oneLine = (text: string): string => safeInline(text)
 
 function whenLabel(item: Item): string {
   const parts: string[] = []

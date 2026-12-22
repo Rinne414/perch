@@ -5,7 +5,7 @@ import { localStamp } from '@shared/format'
 import { projectName } from '@shared/projects'
 import { reportText } from '@shared/reportPick'
 import type { AgentSession, AgentTurn } from '@shared/types'
-import { safeInline, safeQuote } from './noteSafety'
+import { breakTemplates, safeInline, safeQuote } from './noteSafety'
 
 /** Line breaks JSON leaves as they are but a YAML reader may break a line at. */
 const RAW_BREAKS = /[\u0085\u2028\u2029]/g
@@ -15,7 +15,7 @@ const RAW_BREAKS = /[\u0085\u2028\u2029]/g
  * escaped, so no value (a folder, an id) can start a line of its own such as a forged `session:`.
  */
 export const yaml = (v: string | number): string =>
-  typeof v === 'number' ? String(v) : JSON.stringify(v).replace(RAW_BREAKS, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)
+  breakTemplates(typeof v === 'number' ? String(v) : JSON.stringify(v).replace(RAW_BREAKS, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`))
 
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i
 const MAX_NAME = 80
@@ -120,7 +120,7 @@ export function sessionNoteMarkdown(s: AgentSession, turns: readonly AgentTurn[]
     '',
     REWRITTEN,
     '',
-    `${agentName(s.agent)}${where ? `，在 ${where}` : ''}，${STATUS_LABEL[s.status]}。從 ${localStamp(s.startedAt)} 到 ${localStamp(finishedAt(s))}。`,
+    `${safeInline(agentName(s.agent))}${where ? `，在 ${safeInline(where)}` : ''}，${STATUS_LABEL[s.status]}。從 ${localStamp(s.startedAt)} 到 ${localStamp(finishedAt(s))}。`,
     '',
     '## 最後的回覆',
     '',

@@ -101,3 +101,34 @@ describe('code spans that would not stay code', () => {
     expect(safeInline('run `a = 1`')).toBe('run `a = 1`')
   })
 })
+
+describe('text that two parsers could read differently', () => {
+  test('a backslash inside a query span cannot free the backtick after it', () => {
+    expect(safeInline('x ``= \\`$= evil() //` ``')).toBe('x \\`\\`= \\\\\\`$= evil() //\\` \\`\\`')
+  })
+
+  test('in a table a cell ends at the pipe, inside code too, so such a span is text', () => {
+    const table = '| a | b |\n|---|---|\n'
+    expect(safeQuote(`${table}| \`a | \`= x\` |`)).toBe(`${table}| \\\`a | \\\`= x\\\` |`)
+    expect(safeQuote(`${table}| \`a \\| b\` | \`c\` |`)).toBe(`${table}| \`a \\| b\` | \`c\` |`)
+    expect(safeQuote('run `ls | wc`')).toBe('run `ls | wc`')
+  })
+
+  test('a fence in a list item ends with the item, so the line after it is not code', () => {
+    expect(safeQuote(`- x\n  ${BT}\n  code\n<img src=x>`)).toBe(`- x\n  ${BT}\n  code\n  ${BT}\n\\<img src=x>`)
+  })
+
+  test('backticks after the opening ones make it no fence', () => {
+    expect(safeQuote(`${BT}js \`\n<img src=x>`)).toBe('\\`\\`\\`js \\`\n\\<img src=x>')
+  })
+
+  test('a tilde fence inside a quote or list is text, so its language cannot run', () => {
+    expect(safeQuote('> ~~~dataviewjs')).toBe('> \\~~~dataviewjs')
+    expect(safeQuote('- ~~~dataviewjs')).toBe('- \\~~~dataviewjs')
+    expect(safeQuote('~~old~~')).toBe('~~old~~')
+  })
+
+  test('an opening line with a pipe can be a table header, so it is no fence', () => {
+    expect(safeQuote('~~~js | b\n---|---\n![x](y)')).toBe('\\~~~js | b\n---|---\n\\![x](y)')
+  })
+})

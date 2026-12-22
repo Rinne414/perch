@@ -21,9 +21,14 @@ const PLAIN_LANGUAGES: ReadonlySet<string> = new Set([
   'diff', 'patch', 'markdown', 'md', 'dockerfile', 'makefile', 'cmake', 'nginx', 'vue', 'svelte',
 ])
 
+/** Opens a code block inside a quote or a list item, where the line is not read as a fence here. */
+const TILDES = /~{3,}/g
+
 /** Escapes images, embeds and HTML tags in text that is not code. An even run of backslashes escapes nothing. */
 const escapeLive = (text: string): string =>
-  text.replace(LIVE, (whole, slashes: string) => (slashes.length % 2 === 0 ? `${slashes}\\${whole.slice(slashes.length)}` : whole))
+  text
+    .replace(LIVE, (whole, slashes: string) => (slashes.length % 2 === 0 ? `${slashes}\\${whole.slice(slashes.length)}` : whole))
+    .replace(TILDES, '\\$&')
 
 const runAt = (line: string, from: number, char: string): number => {
   let end = from
@@ -44,13 +49,18 @@ function spanEnd(line: string, from: number, size: number): number {
 /** Dataview runs inline code that starts with one of these. */
 const INLINE_QUERY = /^\s*\$?=/
 
-const escapeTicks = (ticks: string): string => ticks.replaceAll('`', '\\`')
+/** A pipe that ends a table cell, even inside inline code. */
+const CELL_END = /(?<!\\)\|/
+
+/** Inline code turned into plain text that reads the same. */
+const asText = (span: string): string => escapeLive(span.replace(/[\\`]/g, '\\$&'))
 
 /**
  * One line made safe: escaped outside inline code. Backticks that close nothing on this line are
- * escaped too, since Markdown would pair them with one on the next line; so are those of a plugin query.
+ * escaped too, since Markdown would pair them with one on the next line; so are those of a plugin query, and in a
+ * table those of code with a pipe in it, which would be cut in two there.
  */
-export function safeInline(line: string): string {
+export function safeInline(line: string, inTable = false): string {
   let out = ''
   let plain = 0
   for (let i = 0; i < line.length; i++) {
@@ -63,10 +73,8 @@ export function safeInline(line: string): string {
     const end = spanEnd(line, i + size, size)
     const code = end === -1 ? '' : line.slice(i + size, end - size)
     out += escapeLive(line.slice(plain, i))
-    const ticks = line.slice(i, i + size)
-    if (end === -1) out += escapeTicks(ticks)
-    else if (INLINE_QUERY.test(code)) out += escapeTicks(ticks) + escapeLive(escapeTicks(code)) + escapeTicks(ticks)
-    else out += line.slice(i, end)
+    if (end === -1) out += asText(line.slice(i, i + size))
+    else out += INLINE_QUERY.test(code) || (inTable && CELL_END.test(code)) ? asText(line.slice(i, end)) : line.slice(i, end)
     plain = end === -1 ? i + size : end
     i = plain - 1
   }
@@ -78,22 +86,57 @@ function safeFenceInfo(info: string): string {
   return language === '' || PLAIN_LANGUAGES.has(language) ? info : 'text'
 }
 
+/** The row of dashes under a table's header; read loosely, since a miss would matter and a false hit only shows backticks. */
+const TABLE_RULE = /^[\s>|:+*.\d-]*-[\s|:-]*$/
+
+/** For each line, whether a table could be in its paragraph. */
+function tableLines(lines: readonly string[]): boolean[] {
+  const marks = lines.map((line) => TABLE_RULE.test(line))
+  for (let i = 1; i < lines.length; i++) if (marks[i - 1] && lines[i].trim()) marks[i] = true
+  for (let i = lines.length - 2; i >= 0; i--) if (marks[i + 1] && lines[i].trim()) marks[i] = true
+  return marks
+}
+
+interface Fence {
+  readonly indent: string
+  readonly char: string
+  readonly size: number
+}
+
+/** The fence a line opens. Backticks after the opening ones make it ordinary text, and a pipe perhaps a table's header. */
+function fenceOf(line: string): (Fence & { readonly info: string }) | null {
+  const m = FENCE.exec(line)
+  if (!m || m[3].includes('|') || (m[2][0] === '`' && m[3].includes('`'))) return null
+  return { indent: m[1], char: m[2][0], size: m[2].length, info: m[3] }
+}
+
+/** A line further left than an indented fence ends the list item the fence may be in, and the fence with it. */
+const leaves = (line: string, open: Fence): boolean => line.trim() !== '' && !line.startsWith(open.indent)
+
+const closing = (f: Fence): string => f.indent + f.char.repeat(f.size)
+
 /** A reply or prompt made safe to quote in a note; ordinary Markdown comes through unchanged. */
 export function safeQuote(text: string): string {
   const out: string[] = []
-  let open: { readonly char: string; readonly size: number } | null = null
-  for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
-    const fence = FENCE.exec(line)
+  const lines = text.replace(/\r\n?/g, '\n').split('\n')
+  const inTable = tableLines(lines)
+  let open: Fence | null = null
+  lines.forEach((line, i) => {
+    if (open && leaves(line, open)) {
+      out.push(closing(open))
+      open = null
+    }
+    const fence = fenceOf(line)
     if (open) {
-      if (fence && fence[2][0] === open.char && fence[2].length >= open.size && fence[3].trim() === '') open = null
+      if (fence && fence.char === open.char && fence.size >= open.size && fence.info.trim() === '') open = null
       out.push(line)
     } else if (fence) {
-      open = { char: fence[2][0], size: fence[2].length }
-      out.push(`${fence[1]}${fence[2]}${safeFenceInfo(fence[3])}`)
+      open = fence
+      out.push(`${closing(fence)}${safeFenceInfo(fence.info)}`)
     } else {
-      out.push(safeInline(line))
+      out.push(safeInline(line, inTable[i]))
     }
-  }
-  if (open) out.push(open.char.repeat(open.size))
+  })
+  if (open) out.push(closing(open))
   return out.join('\n')
 }

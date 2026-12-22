@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -55,6 +55,34 @@ describe('backups', () => {
     expect(backupIfDue(db, backups(), at(30, 9))).not.toBeNull()
     expect(backupIfDue(db, backups(), at(30, 23, 59))).toBeNull()
     expect(backupIfDue(db, backups(), at(31, 0, 1))).not.toBeNull()
+  })
+
+  test('a copy cut off halfway does not count as the day\'s copy, and its leftovers go', () => {
+    mkdirSync(backups())
+    const half = `${backupName('daily', at(30, 9))}.tmp`
+    writeFileSync(join(backups(), half), 'half')
+    writeFileSync(join(backups(), `${half}-journal`), 'half')
+
+    expect(backupIfDue(db, backups(), at(30, 10))).not.toBeNull()
+    expect(readdirSync(backups())).toEqual([backupName('daily', at(30, 10))])
+  })
+
+  test('a half copy an older version left under the final name does not count either', () => {
+    mkdirSync(backups())
+    const half = backupName('daily', at(30, 9))
+    writeFileSync(join(backups(), half), 'half')
+    writeFileSync(join(backups(), `${half}-journal`), 'half')
+
+    expect(backupIfDue(db, backups(), at(30, 10))).not.toBeNull()
+    expect(listBackups(backups()).map((b) => b.name)).toEqual([backupName('daily', at(30, 10))])
+  })
+
+  test('a failed copy leaves nothing behind and is tried again', () => {
+    const closed = openDatabase(join(dir, 'closed.db'))
+    closed.close()
+    expect(() => backupIfDue(closed, backups(), at(30, 9))).toThrow()
+    expect(readdirSync(backups())).toEqual([])
+    expect(backupIfDue(db, backups(), at(30, 10))).not.toBeNull()
   })
 
   test('a copy taken before an update does not count as the daily one', () => {

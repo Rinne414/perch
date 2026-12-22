@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Log } from '../log'
@@ -34,13 +34,41 @@ function parse(name: string): BackupFile | null {
   return { name, kind: m[7] ? 'before-update' : 'daily', at: new Date(y, mo - 1, d, h, mi, s).getTime() }
 }
 
-/** Every backup in the folder, newest first. Other files there are left alone. */
+/** A copy still being written; it gets its real name only once it is whole. */
+const PART = '.tmp'
+/** SQLite keeps this next to a file it is writing and removes it when done. */
+const JOURNAL = '-journal'
+
+/** Every whole backup in the folder, newest first. Other files there are left alone. */
 export function listBackups(dir: string): BackupFile[] {
   if (!existsSync(dir)) return []
-  return readdirSync(dir)
+  const names = readdirSync(dir)
+  const present = new Set(names)
+  return names
+    .filter((name) => !present.has(name + JOURNAL))
     .map(parse)
     .filter((b): b is BackupFile => b !== null)
     .sort((a, b) => b.at - a.at)
+}
+
+/** Removes what copies cut off halfway (a crash, a power cut) left behind. */
+function removeParts(dir: string): void {
+  for (const name of readdirSync(dir)) {
+    const part = name.endsWith(JOURNAL) ? name.slice(0, -JOURNAL.length) : name
+    if (part.endsWith(PART) && parse(part.slice(0, -PART.length))) rmSync(join(dir, name), { force: true })
+  }
+}
+
+/** Copies under a temporary name first, so a copy cut off halfway never looks like a backup. */
+function copyInto(db: DatabaseSync, dir: string, path: string): void {
+  removeParts(dir)
+  try {
+    db.prepare('VACUUM INTO ?').run(path + PART)
+    renameSync(path + PART, path)
+  } catch (err) {
+    removeParts(dir)
+    throw err
+  }
 }
 
 /**
@@ -50,7 +78,7 @@ export function listBackups(dir: string): BackupFile[] {
 export function writeBackup(db: DatabaseSync, dir: string, kind: BackupKind, now: Date): string {
   mkdirSync(dir, { recursive: true })
   const path = join(dir, backupName(kind, now))
-  if (!existsSync(path)) db.prepare('VACUUM INTO ?').run(path)
+  if (!existsSync(path)) copyInto(db, dir, path)
   for (const old of listBackups(dir).filter((b) => b.kind === kind).slice(BACKUPS_KEPT[kind])) {
     rmSync(join(dir, old.name), { force: true })
   }

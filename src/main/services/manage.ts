@@ -4,7 +4,7 @@ import { liveWindows, type QuotaSnapshot } from '@shared/quota'
 import { addDays, dayKey, dayStart, moveToDay } from '@shared/day'
 import type { BatchTarget, FocusState, MainPayload, PlanTarget } from '@shared/ipc'
 import { buildMainView } from '@shared/mainView'
-import { isOneShot, isRunning, isSettled, needsAttention } from '@shared/now'
+import { isBackgroundRun, isRunning, isSettled, needsAttention } from '@shared/now'
 import type { RestoreSummary } from '@shared/restore'
 import type { Item, ItemPatch, MonthlyRule, RoutineSchedule } from '@shared/types'
 import { listAgentSessions } from '../db/agents'
@@ -52,8 +52,8 @@ export function getMainPayload(
   const attention = sessions.filter((s) => needsAttention(s, cutoffAt)).sort((a, b) => b.attentionAt! - a.attentionAt!)
   const running = sessions.filter((s) => isRunning(s, now, cutoffAt))
   const settled = sessions.filter((s) => isSettled(s, now, cutoffAt)).sort((a, b) => b.updatedAt - a.updatedAt)
-  const recentAgents = settled.filter((s) => !isOneShot(s)).slice(0, RECENT_AGENTS)
-  const backgroundRuns = settled.filter(isOneShot).slice(0, RECENT_AGENTS)
+  const recentAgents = settled.filter((s) => !isBackgroundRun(s, now, cutoffAt)).slice(0, RECENT_AGENTS)
+  const backgroundRuns = settled.filter((s) => isBackgroundRun(s, now, cutoffAt)).slice(0, RECENT_AGENTS)
   const live = liveWindows(quota, now)
   return {
     view,

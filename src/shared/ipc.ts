@@ -80,7 +80,7 @@ export interface MainPayload {
   readonly running: readonly AgentSession[]
   /** Everything else from the last week (finished, failed, stopped, closed, already seen), newest first. */
   readonly recentAgents: readonly AgentSession[]
-  /** Runs another program started for one answer (`isOneShot`), kept apart from the rest, newest first. */
+  /** Runs another program started for one answer (`isBackgroundRun`), kept apart from the rest, newest first. */
   readonly backgroundRuns: readonly AgentSession[]
   /** Sessions that last reported before this lost their terminal (the last restart or sign-in). */
   readonly cutoffAt: number

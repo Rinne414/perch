@@ -228,6 +228,33 @@ describe('做完了', () => {
   })
 })
 
+describe('runs another program started for one answer', () => {
+  const run = session('bg', { status: 'done', startedAt: NOW - 11 * MIN, updatedAt: NOW - 10 * MIN, attentionAt: NOW - 10 * MIN, endedAt: NOW - 10 * MIN + 5_000 })
+  const mine = waitingSession('mine', 'done', NOW - 20 * MIN)
+
+  test('get no lane and no line in 經過, and are counted instead', () => {
+    const spans = [run, mine].map((s) => ({ agentSessionId: s.id, startedAt: NOW - 30 * MIN, endedAt: NOW - 20 * MIN }))
+    const turns = [turn(run, NOW - 10 * MIN, 'JSON 結果'), turn(mine, NOW - 20 * MIN, '修好了')]
+
+    const b = buildBriefing(input({ sessions: [mine], others: [run], spans, turns }))
+
+    expect(b.lanes.lanes.map((l) => l.id)).toEqual([mine.id])
+    expect(b.timeline.map((e) => e.sessionId)).toEqual([mine.id])
+    expect(b.backgroundRuns).toBe(1)
+  })
+
+  test('one that never said it ended is not 還在跑 hours later', () => {
+    const lost = session('lost', { startedAt: NOW - 3.5 * HOUR, updatedAt: NOW - 3.5 * HOUR })
+    const spans = [{ agentSessionId: lost.id, startedAt: NOW - 3.5 * HOUR, endedAt: null }]
+
+    const b = buildBriefing(input({ sessions: [lost], spans }))
+
+    expect(b.running).toEqual([])
+    expect(b.lanes.lanes).toEqual([])
+    expect(b.backgroundRuns).toBe(1)
+  })
+})
+
 describe('還在跑', () => {
   test('lists running sessions since the restart, most recently active first, with the latest prompt', () => {
     const a = session('a', { updatedAt: NOW - 20 * MIN, title: '做浮窗' })
@@ -323,7 +350,7 @@ describe('這段時間的經過', () => {
   })
 
   test('names replies of sessions outside the groups, and skips empty replies and unknown sessions', () => {
-    const closed = session('closed', { name: '舊的', endedAt: NOW - HOUR, status: 'cancelled' })
+    const closed = session('closed', { name: '舊的', startedAt: NOW - 3 * HOUR, updatedAt: NOW - HOUR, endedAt: NOW - HOUR, status: 'cancelled' })
     const ghost = session('ghost')
     const turns = [turn(closed, NOW - 2 * HOUR, 'from a closed one'), turn(s, NOW - HOUR, ' \n '), turn(ghost, NOW - HOUR, 'lost')]
 

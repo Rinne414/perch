@@ -48,6 +48,16 @@ export interface NowView {
 
 /** A session that stopped reporting this long ago is treated as gone, not running. */
 const RUNNING_TTL_MS = 12 * 3_600_000
+/** A session at work reports with every tool it uses; one that only reported within this of its start... */
+const ONLY_START_MS = 60_000
+/** ...and then nothing for this long never said that it ended. One long first command stays below it. */
+const ONLY_START_SILENT_MS = 3 * 3_600_000
+
+const wentSilentAtStart = (s: AgentSession, now: number): boolean =>
+  s.status === 'running' &&
+  s.endedAt === null &&
+  Math.max(s.updatedAt, s.reopenedAt ?? 0) - s.startedAt < ONLY_START_MS &&
+  now - s.updatedAt >= ONLY_START_SILENT_MS
 
 /*
  * `cutoff` is the last restart (or sign-in): a session that last reported before it lost its
@@ -55,7 +65,7 @@ const RUNNING_TTL_MS = 12 * 3_600_000
  */
 
 export const isRunning = (s: AgentSession, now: number, cutoff = 0): boolean =>
-  s.status === 'running' && now - s.updatedAt < RUNNING_TTL_MS && s.updatedAt >= cutoff
+  s.status === 'running' && now - s.updatedAt < RUNNING_TTL_MS && s.updatedAt >= cutoff && !wentSilentAtStart(s, now)
 
 /** Waiting on the person: still open, and not marked as seen since it started waiting. */
 export const needsAttention = (s: AgentSession, cutoff = 0): boolean =>
@@ -90,6 +100,13 @@ const ONE_SHOT_SPAN_MS = 10 * 60_000
  */
 export const isOneShot = (s: AgentSession): boolean =>
   s.endedAt !== null && s.endedAt - s.updatedAt < ONE_SHOT_CLOSE_MS && s.endedAt - s.startedAt < ONE_SHOT_SPAN_MS
+
+/**
+ * A one-shot run, or one since the last restart that reported its start and never anything again
+ * (killed, or its end was lost). Lists of what happened keep these apart from the person's own.
+ */
+export const isBackgroundRun = (s: AgentSession, now: number, cutoff = 0): boolean =>
+  isOneShot(s) || (wentSilentAtStart(s, now) && s.updatedAt >= cutoff)
 
 export function byUrgency(a: TodayEntry, b: TodayEntry): number {
   if (a.overdueDays !== b.overdueDays) return b.overdueDays - a.overdueDays

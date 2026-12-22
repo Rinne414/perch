@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { sessionLabel } from './agents'
-import { endLabel, isOneShot, isRunning, isSettled, needsAttention } from './now'
+import { endLabel, isBackgroundRun, isOneShot, isRunning, isSettled, needsAttention } from './now'
 import type { AgentSession } from './types'
 
 const NOW = 1_800_000_000_000
@@ -65,6 +65,27 @@ describe('endLabel', () => {
   test('skipped after the restart (marked closed then) still says the restart closed it', () => {
     expect(endLabel(session({ updatedAt: RESTART - 5 * MIN, endedAt: NOW - MIN }), RESTART)).toBe('關機時斷掉')
     expect(endLabel(session({ updatedAt: RESTART - 5 * MIN, endedAt: RESTART - 2 * MIN }), RESTART)).toBe('已關')
+  })
+})
+
+describe('a run that only ever reported its start', () => {
+  const HOUR = 60 * MIN
+
+  test('counts as running for three hours, then as a background run', () => {
+    const fresh = session({ status: 'running', startedAt: NOW - 170 * MIN, updatedAt: NOW - 170 * MIN })
+    const lost = session({ status: 'running', startedAt: NOW - 4 * HOUR, updatedAt: NOW - 4 * HOUR + 5_000 })
+    expect([isRunning(fresh, NOW), isBackgroundRun(fresh, NOW)]).toEqual([true, false])
+    expect([isRunning(lost, NOW), isBackgroundRun(lost, NOW)]).toEqual([false, true])
+  })
+
+  test('a session that worked for a while stays running through a long silence', () => {
+    const long = session({ status: 'running', startedAt: NOW - 6 * HOUR, updatedAt: NOW - 4 * HOUR })
+    expect([isRunning(long, NOW), isBackgroundRun(long, NOW)]).toEqual([true, false])
+  })
+
+  test('one cut off by a restart is not called a background run', () => {
+    const cut = session({ status: 'running', startedAt: NOW - 4 * HOUR, updatedAt: NOW - 4 * HOUR })
+    expect(isBackgroundRun(cut, NOW, NOW - HOUR)).toBe(false)
   })
 })
 

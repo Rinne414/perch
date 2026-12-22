@@ -4,7 +4,7 @@ import { quotaAlert, type QuotaSnapshot } from '@shared/quota'
 import { addDays, dayKey, dayStart, moveToDay } from '@shared/day'
 import type { CaptureTarget, FocusState, NowPayload } from '@shared/ipc'
 import { buildMainView } from '@shared/mainView'
-import { buildNow, isOneShot, isSettled } from '@shared/now'
+import { buildNow, isBackgroundRun, isSettled } from '@shared/now'
 import { buildRecap } from '@shared/recap'
 import { DEFAULT_REMIND_MINUTES } from '@shared/schedule'
 import { parseWeekly } from '@shared/weekly'
@@ -55,7 +55,7 @@ export function getNowPayload(
     upcomingCount: lists.upcoming.length,
     ideas: lists.inbox.slice(0, FLOAT_IDEAS),
     doneToday: lists.doneToday.filter((i) => i.droppedAt === null),
-    recentAgents: sessions.filter((s) => isSettled(s, now, cutoffAt) && !isOneShot(s)).slice(0, FLOAT_RECENT_AGENTS),
+    recentAgents: sessions.filter((s) => isSettled(s, now, cutoffAt) && !isBackgroundRun(s, now, cutoffAt)).slice(0, FLOAT_RECENT_AGENTS),
   }
 }
 

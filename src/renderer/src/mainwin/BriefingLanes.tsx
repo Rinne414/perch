@@ -230,6 +230,7 @@ export function TimelineBand({ briefing: b, onPick }: Props): React.JSX.Element 
       )}
       <div className="bf-tl-foot">
         {v.idle > 0 && <span>另外 {v.idle} 個這段時間沒動過</span>}
+        {b.backgroundRuns > 0 && <span>背景執行 {b.backgroundRuns} 次，列在 Agent 分頁</span>}
         {v.quiet && (
           <span className="bf-quiet">
             「{v.quiet.name}」{durationLabel(v.quiet.ms)}沒回報，可能卡住了

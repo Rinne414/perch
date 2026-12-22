@@ -4,7 +4,7 @@ import { ago } from './format'
 import { heroReport, type HeroReport } from './heroReport'
 import { firstLineOf, quoteOf } from './briefingText'
 import { buildLanes, type LaneSource, type LanesView, type TurnSpan } from './lanes'
-import { isOneShot, isRunning, needsAttention } from './now'
+import { isBackgroundRun, isOneShot, isRunning, needsAttention } from './now'
 import { projectName } from './projects'
 import { isPlaceholderTitle } from './prompt'
 import { digestReply, type ReplyDigest } from './replyDigest'
@@ -115,7 +115,7 @@ export interface BriefingPayload {
   readonly unattended: UnattendedSummary | null
   /** The whole 放著沒接 pile, the most recently left first. */
   readonly left: readonly LeftEntry[]
-  /** Oldest first. */
+  /** Oldest first, without the background runs. */
   readonly timeline: readonly TimelineEntry[]
   /** The newest open ideas; `ideaCount` has how many there are. */
   readonly ideas: readonly IdeaEntry[]
@@ -125,6 +125,8 @@ export interface BriefingPayload {
   readonly bays: readonly Bay[]
   /** 你不在的時候. */
   readonly lanes: LanesView
+  /** Runs another program started that worked in the window: no lane and no line in 經過, only counted. */
+  readonly backgroundRuns: number
   /** 報告裡留給你的事. */
   readonly todos: TodoView
 }
@@ -277,22 +279,27 @@ function mapSessions(g: Groups): MapSession[] {
   return [...of(g.waiting, 'waiting'), ...of(g.running, 'running'), ...of(g.done, 'done'), ...of(g.pile, 'unattended')]
 }
 
-/** Every session that may get a lane: the grouped ones, then the rest that only worked in the window. */
-function laneSources(input: BriefingInput, grouped: readonly MapSession[]): LaneSource[] {
+/** The sessions outside every group, each once: seen, closed, or only there for their names. */
+function ungrouped(input: BriefingInput, grouped: readonly MapSession[]): AgentSession[] {
   const known = new Set(grouped.map((m) => m.session.id))
   const rest = [...input.sessions, ...input.others].filter((s) => !known.has(s.id))
-  return [...grouped, ...[...new Map(rest.map((s) => [s.id, s])).values()].map((session) => ({ session, group: null, since: session.updatedAt }))]
+  return [...new Map(rest.map((s) => [s.id, s])).values()]
 }
 
-function timelineOf(input: BriefingInput, w: BriefingWindow, grouped: readonly MapSession[], waiting: readonly WaitingEntry[]): TimelineEntry[] {
-  const byId = new Map([...input.others, ...input.sessions].map((s) => [s.id, s]))
-  const states = new Map(grouped.map((m) => [m.session.id, stateOf(m.session, m.group)]))
+/** Every session that may get a lane: the grouped ones, then the person's own that only worked in the window. */
+function laneSources(grouped: readonly MapSession[], own: readonly AgentSession[]): LaneSource[] {
+  return [...grouped, ...own.map((session) => ({ session, group: null, since: session.updatedAt }))]
+}
+
+function timelineOf(input: BriefingInput, w: BriefingWindow, sources: readonly LaneSource[], waiting: readonly WaitingEntry[]): TimelineEntry[] {
+  const byId = new Map(sources.map((m) => [m.session.id, m.session]))
+  const states = new Map(sources.map((m) => [m.session.id, stateOf(m.session, m.group ?? 'done')]))
   const entries: TimelineEntry[] = []
   for (const t of input.turns) {
     const line = firstLineOf(t.reply)
     const session = byId.get(t.agentSessionId)
     if (!inside(t.endedAt, w) || line === null || !session) continue
-    const state = states.get(session.id) ?? stateOf(session, 'done')
+    const state = states.get(session.id)!
     entries.push({ at: t.endedAt!, sessionId: session.id, label: sessionLabel(session), line, state, ask: false })
   }
   for (const e of waiting) {
@@ -333,6 +340,10 @@ export function buildBriefing(input: BriefingInput): BriefingPayload {
   const done = g.done.map((s) => doneEntry(input, s))
   const running = g.running.map((s) => otherEntry(input, s))
   const grouped = mapSessions(g)
+  const rest = ungrouped(input, grouped)
+  const isBackground = (s: AgentSession): boolean => isBackgroundRun(s, now, input.cutoff)
+  const sources = laneSources(grouped, rest.filter((s) => !isBackground(s)))
+  const worked = new Set(input.spans.map((t) => t.agentSessionId))
   const unattended = unattendedSummary(g.pile)
   const todos = todosOf(input, waiting, done, running)
   return {
@@ -345,7 +356,7 @@ export function buildBriefing(input: BriefingInput): BriefingPayload {
     running,
     unattended,
     left: g.pile.map((s) => otherEntry(input, s)),
-    timeline: timelineOf(input, window, grouped, waiting),
+    timeline: timelineOf(input, window, sources, waiting),
     ideas: ideas.slice(0, SHOWN_IDEAS),
     ideaCount: ideas.length,
     hero: heroReport({
@@ -358,7 +369,8 @@ export function buildBriefing(input: BriefingInput): BriefingPayload {
       pile: unattended,
     }),
     bays: buildBays(grouped, now, dayStartHour),
-    lanes: buildLanes(now, away, laneSources(input, grouped), input.spans, dayStartHour),
+    lanes: buildLanes(now, away, sources, input.spans, dayStartHour),
+    backgroundRuns: rest.filter((s) => isBackground(s) && worked.has(s.id)).length,
     todos,
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { funnelsPort, servesPort } from '../../integrations/tailscale'
+import { funnelsPort, offCommands, servesPort, takenBy } from '../../integrations/tailscale'
 import { allowedHost } from './server'
 
 describe('phone server hosts', () => {
@@ -40,5 +40,37 @@ describe('tailscale serve config', () => {
     expect(funnelsPort(withFunnel, 47817)).toBe(true)
     expect(funnelsPort(config('http://127.0.0.1:47817'), 47817)).toBe(false)
     expect(funnelsPort({ ...(config('http://127.0.0.1:3000') as object), AllowFunnel: { [site]: true } }, 47817)).toBe(false)
+  })
+})
+
+describe('turning the Tailscale forward on and off', () => {
+  const NAME = 'desktop-perch.tail3c9a.ts.net'
+  const PERCH = 'http://127.0.0.1:47817'
+
+  test('off names only the paths that lead to Perch, so another service on 443 stays', () => {
+    const config = {
+      TCP: { '443': { HTTPS: true } },
+      Web: { [`${NAME}:443`]: { Handlers: { '/': { Proxy: PERCH }, '/photos': { Proxy: 'http://127.0.0.1:3000' } } } },
+    }
+    expect(offCommands(config, 47817)).toEqual([['serve', '--https=443', '--set-path=/', 'off']])
+  })
+
+  test('off follows a forward to where it really is, and is nothing when there is none', () => {
+    const config = {
+      TCP: { '8080': { HTTP: true } },
+      Web: { [`${NAME}:8080`]: { Handlers: { '/perch': { Proxy: PERCH } } } },
+    }
+    expect(offCommands(config, 47817)).toEqual([['serve', '--http=8080', '--set-path=/perch', 'off']])
+    expect(offCommands(null, 47817)).toEqual([])
+  })
+
+  test('on is refused when 443 already leads somewhere else, which it would replace', () => {
+    const web = (handlers: object): unknown => ({ TCP: { '443': { HTTPS: true } }, Web: { [`${NAME}:443`]: { Handlers: handlers } } })
+    expect(takenBy(web({ '/': { Proxy: 'http://127.0.0.1:3000' } }), 47817)).toBe('http://127.0.0.1:3000')
+    expect(takenBy(web({ '/': { Path: 'C:\\site' } }), 47817)).toBe('C:\\site')
+    expect(takenBy({ TCP: { '443': { TCPForward: '127.0.0.1:22' } } }, 47817)).toBe('127.0.0.1:22')
+    expect(takenBy(web({ '/': { Proxy: PERCH } }), 47817)).toBeNull()
+    expect(takenBy(web({ '/photos': { Proxy: 'http://127.0.0.1:3000' } }), 47817)).toBeNull()
+    expect(takenBy({}, 47817)).toBeNull()
   })
 })

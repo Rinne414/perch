@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { createDrafts, type DraftStorage } from '@shared/drafts'
 
 function storage(): DraftStorage | null {
@@ -32,15 +32,20 @@ export interface Draft {
  */
 export function useDraft(key: string, initial = ''): Draft {
   const [text, show] = useState(() => drafts.get(key) ?? initial)
+  /** Text already on its way. A second tap can come before the emptied field is drawn, while `text` still has it. */
+  const handedOver = useRef(false)
   const setText = useCallback(
     (next: string) => {
+      handedOver.current = false
       drafts.set(key, next === initial ? null : next)
       show(next)
     },
     [key, initial],
   )
   const send = <T,>(save: (text: string) => Promise<T>): Promise<T> => {
+    if (handedOver.current) return new Promise<T>(() => undefined) // The first one answers for both.
     setText('')
+    handedOver.current = true
     return save(text).catch((err: unknown) => {
       if (!drafts.get(key)) setText(text)
       throw err

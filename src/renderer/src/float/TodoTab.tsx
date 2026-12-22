@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { NowPayload } from '@shared/ipc'
 import type { Item } from '@shared/types'
+import { LooseFocus } from '../components/Focus'
 import { ScheduleRow } from '../components/ScheduleRow'
 import { ItemEditor } from './ItemEditor'
 import { DoneRow, IdeaRow, RoutineRow, TodayRow, UpcomingRow } from './rows'
@@ -25,6 +26,7 @@ export function TodoTab({ payload, at }: Props): React.JSX.Element {
 
   return (
     <>
+      <LooseFocus focus={focus} today={view.today} />
       {view.schedule.length > 0 && (
         <section className="sec" aria-labelledby="ft-schedule">
           <h2 id="ft-schedule">今天的行程</h2>

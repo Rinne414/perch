@@ -17,7 +17,7 @@ interface Kept {
   readonly before: readonly { readonly id: string; readonly acknowledgedAt: number | null }[]
 }
 
-/** 看過了 / 看完了 with one undo per press, however many sessions it marked. Kept in memory only. */
+/** 看完了 with one undo per press, however many sessions it marked. Kept in memory only. */
 export function createAckUndo(clock: () => number = Date.now): AckUndo {
   const kept = new Map<string, Kept>()
   let seq = 0

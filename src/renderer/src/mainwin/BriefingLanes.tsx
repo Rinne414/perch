@@ -8,8 +8,9 @@ import { Glyph } from './BriefingGlyphs'
 import { LogPanel } from './BriefingLog'
 import { SaveDayButton } from './BriefingSave'
 
-/** A tick label too close to the right edge would run into 現在. */
-const LAST_LABEL_AT = 0.9
+/** A tick label this close to the right edge would run into 現在; on a short ruler (see .bf-tk--late) from earlier on. */
+const LAST_LABEL_AT = 0.88
+const LATE_LABEL_AT = 0.76
 /** More lanes than this scroll inside the band. */
 const SHOWN_LANES = 14
 
@@ -64,7 +65,7 @@ function Ruler({ v }: { v: LanesView }): React.JSX.Element {
           .map((t) => {
             const at = pct(v, t.at) / 100
             return (
-              <i key={t.at} className="bf-tk" style={{ left: `${at * 100}%` }}>
+              <i key={t.at} className={`bf-tk${at > LATE_LABEL_AT ? ' bf-tk--late' : ''}`} style={{ left: `${at * 100}%` }}>
                 {at <= LAST_LABEL_AT && <span>{t.label}</span>}
               </i>
             )

@@ -150,7 +150,7 @@ function DoneActions({ e, whole, onWhole }: ActionProps): React.JSX.Element {
         title="標成看過，它就不再算在做完了裡；提示裡可以復原"
         onClick={(ev) => {
           refocus(ev.currentTarget, 'article.bf-rp')
-          markSeen([s.id], `「${sessionLabel(s)}」標成看過了`)
+          markSeen([s.id], `「${sessionLabel(s)}」標成看完了`)
         }}
       >
         看完了

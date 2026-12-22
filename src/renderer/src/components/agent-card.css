@@ -1,6 +1,6 @@
 /* One agent session, in the main window and the float alike: its name, the reply in a quiet box, and the ways back always in reach. */
 :is(.mw, .float) .agent .resume,
-:is(.mw, .float) .agent .note {
+:is(.mw, .float) .agent .to-note {
   opacity: 1;
 }
 
@@ -32,7 +32,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 
@@ -43,7 +43,7 @@
   padding: 0 7px;
   border-radius: 999px;
   background: var(--field);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--faint);
   vertical-align: 1px;
 }

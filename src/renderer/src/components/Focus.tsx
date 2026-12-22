@@ -3,7 +3,7 @@ import type { FocusState } from '@shared/ipc'
 import type { Item } from '@shared/types'
 import { useDraft } from '../hooks/useDraft'
 import { PlayIcon } from './Icons'
-import { useAction } from './Toast'
+import { useAction, useToast } from './Toast'
 import './focus.css'
 
 const FIVE_MIN_MS = 5 * 60_000
@@ -27,7 +27,8 @@ export function FocusStart({ item, nextStep }: { item: Item; nextStep: Item | nu
   )
 }
 
-function Running({ focus, onStopped }: { focus: FocusState; onStopped: (minutes: number) => void }): React.JSX.Element {
+/** `named`: there is no task row above it, so it says what the time was for at the five-minute mark too. */
+function Running({ focus, onStopped, named = false }: { focus: FocusState; onStopped: (minutes: number) => void; named?: boolean }): React.JSX.Element {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), TICK_MS)
@@ -52,6 +53,7 @@ function Running({ focus, onStopped }: { focus: FocusState; onStopped: (minutes:
   if (!focus.extended) {
     return (
       <div className="focus-line reached">
+        {named && <span className="focus-title">{focus.title}</span>}
         <span>5 分鐘到了</span>
         <button className="focus-btn" onClick={() => void window.api.extendFocus()}>
           繼續
@@ -115,4 +117,11 @@ export function FocusArea({ item, focus }: { item: Item; focus: FocusState | nul
   if (mine) return <Running focus={mine} onStopped={(minutes) => minutes > 0 && setAfter({ minutes, stepId: mine.stepId })} />
   if (after) return <Afterwards item={item} stepId={after.stepId} minutes={after.minutes} onDone={() => setAfter(null)} />
   return null
+}
+
+/** A running timer whose task is not in today's list (moved to another day meanwhile), so it can still be stopped. */
+export function LooseFocus({ focus, today }: { focus: FocusState | null; today: readonly { readonly item: Item }[] }): React.JSX.Element | null {
+  const show = useToast()
+  if (!focus || today.some((e) => e.item.id === focus.itemId)) return null
+  return <Running named focus={focus} onStopped={(minutes) => minutes > 0 && show(`做了 ${minutes} 分`)} />
 }

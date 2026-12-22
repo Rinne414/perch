@@ -1,7 +1,8 @@
 import { parseMarkdown, type CellAlign, type InlinePart, type MarkdownBlock } from '@shared/markdown'
 import './markdown.css'
 
-function Inline({ parts }: { parts: readonly InlinePart[] }): React.JSX.Element {
+/** One line's bold and code shown as such. */
+export function Inline({ parts }: { parts: readonly InlinePart[] }): React.JSX.Element {
   return (
     <>
       {parts.map((p, i) =>

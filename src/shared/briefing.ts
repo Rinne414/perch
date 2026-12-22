@@ -173,6 +173,13 @@ const DECISION_STATUSES: ReadonlySet<AgentStatus> = new Set(['needs_input', 'fai
 
 export const isDecision = (s: AgentSession): boolean => DECISION_STATUSES.has(s.status)
 
+/** What 等你處理 is made of, in the words 簡報 uses: "2 個等你決定，5 個跑完等你看". */
+export function waitingNote(sessions: readonly AgentSession[]): string {
+  const decide = sessions.filter(isDecision).length
+  const look = sessions.length - decide
+  return [decide > 0 && `${decide} 個等你決定`, look > 0 && `${look} 個跑完等你看`].filter(Boolean).join('，')
+}
+
 /** Waiting on the person, and from before the last restart: it lost its terminal with nobody looking. */
 export const isUnattended = (s: AgentSession, cutoff: number): boolean => needsAttention(s) && s.updatedAt < cutoff
 

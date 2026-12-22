@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { parseInline } from '@shared/markdown'
+import { failureText } from '@shared/textLimit'
 import { agentName, resumeCommand, sessionLabel, STATUS_LABEL } from '@shared/agents'
 import { ago } from '@shared/format'
 import { endLabel } from '@shared/now'
@@ -6,6 +8,7 @@ import { projectName } from '@shared/projects'
 import type { PlanTarget } from '@shared/ipc'
 import type { AgentSession } from '@shared/types'
 import { forgetDraft, useDraft } from '../hooks/useDraft'
+import { Inline } from './Markdown'
 import { FolderIcon, TrashIcon } from './Icons'
 import { useAction, useToast } from './Toast'
 import './agent-card.css'
@@ -162,7 +165,7 @@ function NoteForm({ session, onClose }: { session: AgentSession; onClose: () => 
         forgetDraft(draftKey)
         show(`記下了「${item.title}」`, () => window.api.remove(item.id))
       })
-      .catch(() => show('沒有記成功，再試一次看看'))
+      .catch((err: unknown) => show(failureText(err, '沒有記成功，再試一次看看')))
   }
 
   return (
@@ -222,10 +225,10 @@ export function AgentCard({ session, group, at, layout = 'side', cutoffAt }: Car
     <span className={`agent-acts${layout === 'below' ? ' below' : ''}`}>
       {group === 'attention' && (
         <button className="ack" onClick={() => run(() => window.api.acknowledgeAgents([session.id]))}>
-          看過了
+          看完了
         </button>
       )}
-      <button className="later note" title="把接下來要做的事記成待辦" onClick={() => setNoting(true)}>
+      <button className="later to-note" title="把接下來要做的事記成待辦" onClick={() => setNoting(true)}>
         記下來
       </button>
       <ResumeButton session={session} />
@@ -244,7 +247,9 @@ export function AgentCard({ session, group, at, layout = 'side', cutoffAt }: Car
           {` · ${agentName(session.agent)}`}
           {tag && <span className="tag">{tag}</span>}
         </div>
-        {session.detail && <div className="res">{session.detail}</div>}
+        {session.detail && <div className="res">
+            <Inline parts={parseInline(session.detail)} />
+          </div>}
         {layout === 'below' && acts}
         {noting && <NoteForm session={session} onClose={() => setNoting(false)} />}
       </div>
@@ -264,7 +269,7 @@ interface SectionProps {
   readonly group: AgentGroup
   readonly at: number
   readonly layout?: ActsLayout
-  /** A button beside the heading, such as "全部看過了". */
+  /** A button beside the heading, such as "全部看完了". */
   readonly extra?: React.ReactNode
   readonly cutoffAt?: number
 }

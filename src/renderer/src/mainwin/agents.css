@@ -83,7 +83,7 @@
 }
 
 .mw .rs-line .sub {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 /* Runs other programs started for one answer: one quiet line until opened. */
@@ -100,7 +100,7 @@
 }
 
 .mw .fold-row .sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 

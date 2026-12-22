@@ -1,3 +1,4 @@
+import { waitingNote } from '@shared/briefing'
 import type { NowPayload } from '@shared/ipc'
 import { resetLabel } from '@shared/quota'
 import { AgentSection } from '../components/AgentCard'
@@ -16,7 +17,7 @@ export function AgentTab({ payload, at }: Props): React.JSX.Element {
   const nothing = attention.length + running.length + recentAgents.length === 0
   const seeAll = attention.length > 1 && (
     <button className="all" onClick={() => run(() => window.api.acknowledgeAgents(attention.map((s) => s.id)))}>
-      全部看過了
+      全部看完了
     </button>
   )
 
@@ -31,7 +32,7 @@ export function AgentTab({ payload, at }: Props): React.JSX.Element {
       <AgentSection
         id="fa-wait"
         title="等你處理"
-        note={`${attention.length} 個`}
+        note={waitingNote(attention)}
         sessions={attention}
         group="attention"
         at={at}

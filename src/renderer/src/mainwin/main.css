@@ -169,6 +169,10 @@
   font-size: 12.5px;
 }
 
+.mw .ph .btn {
+  align-self: center;
+}
+
 .mw .ph .push {
   margin-left: auto;
   align-self: center;
@@ -182,7 +186,7 @@
   margin-left: 8px;
   font-weight: 400;
   letter-spacing: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 
@@ -274,7 +278,7 @@
 .mw .more small {
   margin-left: 6px;
   color: var(--faint);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .mw .old ul {
@@ -436,7 +440,7 @@
     position: absolute;
     top: 2px;
     right: 3px;
-    font-size: 10px;
+    font-size: 11.5px;
   }
 
   .mw-split.with-detail {
@@ -449,5 +453,73 @@
 
   .mw + .toast-slot {
     left: calc(50% + 28px);
+  }
+}
+
+/*
+ * Wide window (a maximised 2560 px one): lists go in two columns, so a row's buttons stay near its
+ * name, and a tab's own buttons sit beside its heading.
+ */
+.today-cols,
+.today-col {
+  display: contents;
+}
+
+/* One column: both halves of 今天 mixed by when they matter. The Tab key still goes half by half. */
+.today-col > [aria-labelledby='mw-schedule'] {
+  order: 1;
+}
+
+.today-col > [aria-labelledby='mw-agents'] {
+  order: 2;
+}
+
+.today-col > [aria-labelledby='mw-today'] {
+  order: 3;
+}
+
+.today-col > [aria-labelledby='mw-routines'] {
+  order: 4;
+}
+
+.today-col > [aria-labelledby='mw-upcoming'] {
+  order: 5;
+}
+
+.today-end {
+  order: 6;
+}
+
+@media (min-width: 1800px) {
+  .today-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .today-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .mw-pane:is([data-tab='inbox'], [data-tab='agents'], [data-tab='projects'], [data-tab='routines']) .sec > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+
+  /* An editor opened under a row keeps the whole width under both columns. */
+  .mw-pane .sec > ul > .inline {
+    grid-column: 1 / -1;
+  }
+
+  .mw-pane[data-tab='inbox'] .capture-field,
+  .mw-pane[data-tab='agents'] > .agent-tab > :is(.rs-line, .quota) {
+    width: calc(50% - 16px);
+  }
+
+  .mw .ph .push {
+    margin-left: 12px;
   }
 }

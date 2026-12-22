@@ -76,7 +76,8 @@ function Marks({ marks, fit }: { marks: DayMarks | undefined; fit: number }): Re
       )}
       {projects > 0 && (
         <span className="agent-line" title={marks.projects.join('\n')}>
-          {projects} 個專案
+          {projects}
+          <span className="unit"> 個專案</span>
         </span>
       )}
     </>

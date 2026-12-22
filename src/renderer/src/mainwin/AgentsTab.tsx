@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { waitingNote } from '@shared/briefing'
 import { ago } from '@shared/format'
 import type { MainPayload } from '@shared/ipc'
 import { QUOTA_ALERT_PERCENT, QUOTA_LABEL, resetLabel, type QuotaSnapshot } from '@shared/quota'
@@ -94,7 +95,7 @@ export function AgentsTab({ payload, at }: { payload: MainPayload; at: number })
         <span className="push" />
         {attention.length > 1 && (
           <button className="btn" onClick={() => run(() => window.api.acknowledgeAgents(attention.map((s) => s.id)))}>
-            全部看過了
+            全部看完了
           </button>
         )}
         {restore && (
@@ -106,7 +107,7 @@ export function AgentsTab({ payload, at }: { payload: MainPayload; at: number })
       </header>
       {restore && restore.interrupted > 0 && <RestartLine summary={restore} />}
       {quota && <QuotaCard quota={quota} at={at} />}
-      <AgentSection id="ag-wait" title="等你處理" note={`${attention.length} 個 · 只算還開著的`} sessions={attention} group="attention" at={at} />
+      <AgentSection id="ag-wait" title="等你處理" note={`${waitingNote(attention)} · 只算還開著的`} sessions={attention} group="attention" at={at} />
       <AgentSection id="ag-run" title="執行中" note={`${running.length} 個`} sessions={running} group="running" at={at} />
       <AgentSection id="ag-recent" title="最近跑完" note="關掉的都放這裡；看過的會變淡" sessions={recentAgents} group="recent" at={at} cutoffAt={cutoffAt} />
       <BackgroundRuns runs={backgroundRuns} at={at} />

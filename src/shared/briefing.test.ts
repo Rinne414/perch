@@ -8,6 +8,7 @@ import {
   quoteOf,
   stampLabel,
   unattendedSentence,
+  waitingNote,
   type BriefingInput,
 } from './briefing'
 import type { AgentSession, AgentTurn, Item, SessionBrief } from './types'
@@ -512,5 +513,16 @@ describe('cost that grows with stored text (item 8)', () => {
     expect(b.left).toHaveLength(70)
     expect(b.unattended?.count).toBe(70)
     expect(b.bays.flatMap((bay) => bay.rows)).toHaveLength(70)
+  })
+})
+
+describe('waitingNote', () => {
+  test('splits what waits into decisions and results, and leaves out what is not there', () => {
+    const ask = waitingSession('a', 'needs_input', NOW)
+    const broke = waitingSession('b', 'failed', NOW)
+    const done = waitingSession('c', 'done', NOW)
+    expect(waitingNote([ask, done, broke])).toBe('2 個等你決定，1 個跑完等你看')
+    expect(waitingNote([ask])).toBe('1 個等你決定')
+    expect(waitingNote([done])).toBe('1 個跑完等你看')
   })
 })

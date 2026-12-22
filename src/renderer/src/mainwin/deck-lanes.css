@@ -145,6 +145,17 @@
   height: 100%;
 }
 
+/* A short ruler has no room for the last hours beside 現在. */
+.bf-ruler .bf-tr {
+  container-type: inline-size;
+}
+
+@container (max-width: 640px) {
+  .bf-tk--late span {
+    display: none;
+  }
+}
+
 .bf-tk {
   position: absolute;
   top: 0;

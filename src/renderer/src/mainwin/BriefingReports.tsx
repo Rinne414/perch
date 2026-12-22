@@ -130,7 +130,7 @@ function LeftTab({ b }: { b: BriefingPayload }): React.JSX.Element {
             title="全部標成看過；提示裡可以一次復原"
             onClick={(ev) => {
               refocus(ev.currentTarget, '.bf-left-all')
-              markSeen(ids, `${ids.length} 個標成看過了`)
+              markSeen(ids, `${ids.length} 個標成看完了`)
             }}
           >
             全部看完了（{ids.length} 個）
@@ -138,7 +138,7 @@ function LeftTab({ b }: { b: BriefingPayload }): React.JSX.Element {
         </div>
       )}
       {b.left.map((e) => (
-        <LeftCard key={e.session.id} e={e} b={b} onSeen={() => markSeen([e.session.id], `「${sessionLabel(e.session)}」標成看過了`)} />
+        <LeftCard key={e.session.id} e={e} b={b} onSeen={() => markSeen([e.session.id], `「${sessionLabel(e.session)}」標成看完了`)} />
       ))}
     </>
   )

@@ -53,7 +53,9 @@ function shapesOf(db: DatabaseSync, chunk: readonly string[]): Map<string, Shape
 function picksOf(shapes: readonly ShapeRow[]): Picks {
   const typed = shapes.filter((t) => Number(t.typed) === 1)
   const replied = shapes.filter((t) => Number(t.replied) === 1)
-  const report = pickReportTurn(shapes.map((t) => ({ id: Number(t.id), typed: Number(t.typed) === 1, replyLength: Number(t.reply_len) })))
+  const report = pickReportTurn(
+    shapes.map((t) => ({ id: Number(t.id), typed: Number(t.typed) === 1, replyLength: Number(t.reply_len), endedAt: t.ended_at })),
+  )
   return {
     firstPrompt: typed[0]?.id ?? null,
     latestPrompt: typed.at(-1)?.id ?? null,

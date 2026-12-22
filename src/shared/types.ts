@@ -175,7 +175,7 @@ export interface SessionBrief {
   readonly latestReply: string | null
   /** When that reply was given. */
   readonly latestReplyAt: number | null
-  /** Its report: the longest reply since the last typed prompt (see `pickReportTurn`). */
+  /** Its report: the last real reply since the last typed prompt (see `pickReportTurn`). */
   readonly reportReply: string | null
   /** When that report was given. */
   readonly reportReplyAt: number | null

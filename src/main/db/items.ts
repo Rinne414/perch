@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import type { Item, ItemKind, ItemPatch, MonthlyRule, NewItem, Priority, RoutineSchedule } from '@shared/types'
-import { appendEvent } from './events'
+import { appendEvent, deleteItemEvent } from './events'
 import { transaction } from './transaction'
 
 interface ItemRow {
@@ -167,10 +167,12 @@ export function completeItem(db: DatabaseSync, id: string, now: number): Item {
   })
 }
 
+/** Takes a tick (or 不做了) back: the line it left on that day goes too, so nothing counts work that is open again. */
 export function reopenItem(db: DatabaseSync, id: string, now: number): Item {
   return transaction(db, () => {
     const item = requireItem(db, id)
     if (item.doneAt === null) return item
+    deleteItemEvent(db, id, item.droppedAt === null ? 'item.done' : 'item.dropped', item.doneAt)
     db.prepare('UPDATE items SET done_at = NULL, dropped_at = NULL, updated_at = ? WHERE id = ?').run(now, id)
     appendEvent(db, { at: now, type: 'item.reopened', title: item.title, itemId: id, source: 'user' })
     return requireItem(db, id)

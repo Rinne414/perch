@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { parseCapture } from '@shared/capture'
 import { clock, dueDate } from '@shared/format'
 import { DEFAULT_REMIND_MINUTES } from '@shared/schedule'
+import { tooLong } from '@shared/textLimit'
 import { parseWeekly, weeklyLabel } from '@shared/weekly'
 import type { CaptureTarget } from '@shared/ipc'
 import type { Item } from '@shared/types'
@@ -32,6 +33,7 @@ export function CaptureField(props: Props): React.JSX.Element {
   const dateLabel =
     parsed?.dueAt != null ? `${dueDate(parsed.dueAt, Date.now())}${parsed.dueHasTime ? ` ${clock(parsed.dueAt)}` : ''}` : null
   const hint =
+    tooLong(text) ??
     error ??
     (weekly ? (
       <>
@@ -46,7 +48,7 @@ export function CaptureField(props: Props): React.JSX.Element {
     ))
 
   const save = (): void => {
-    if (!text.trim()) return
+    if (!text.trim() || tooLong(text)) return
     send((line) => window.api.capture(line, target))
       .then((item) => {
         setError(null)

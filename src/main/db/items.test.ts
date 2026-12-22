@@ -6,6 +6,7 @@ import {
   createItem,
   deleteItemsBySource,
   getItem,
+  dropItem,
   listDoneItems,
   listOpenItems,
   reopenItem,
@@ -94,6 +95,29 @@ describe('completeItem / reopenItem', () => {
 
     expect(reopenItem(db, item.id, T0 + 2).doneAt).toBeNull()
     expect(listEvents(db, T0, T0 + 3).at(-1)?.type).toBe('item.reopened')
+  })
+
+  test('a tick taken back leaves no "done" behind, so ticking again counts once', () => {
+    const item = createItem(db, { kind: 'task', title: '回信' }, T0)
+    const doneEvents = (): number => listEvents(db, T0, T0 + 9).filter((e) => e.type === 'item.done').length
+    completeItem(db, item.id, T0 + 1)
+
+    reopenItem(db, item.id, T0 + 2)
+    expect(doneEvents()).toBe(0)
+
+    completeItem(db, item.id, T0 + 3)
+    expect(doneEvents()).toBe(1)
+  })
+
+  test('taking back 不做了 removes that line too, and nothing of other items', () => {
+    const item = createItem(db, { kind: 'task', title: '整理舊檔' }, T0)
+    const other = createItem(db, { kind: 'task', title: '回信' }, T0)
+    dropItem(db, item.id, T0 + 1)
+    completeItem(db, other.id, T0 + 1)
+
+    reopenItem(db, item.id, T0 + 2)
+
+    expect(listEvents(db, T0, T0 + 9).map((e) => e.type).filter((t) => t === 'item.done' || t === 'item.dropped')).toEqual(['item.done'])
   })
 })
 

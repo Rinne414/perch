@@ -25,7 +25,7 @@ import {
 } from '@shared/ipc'
 import type { AppContext } from './context'
 import { registerClipHandlers } from './ipcClips'
-import { completeItem, dropItem, reopenItem } from './db/items'
+import { completeItem, dropItem, getItem, reopenItem } from './db/items'
 import { clearAgentData } from './db/sources'
 import { canOpenAtLogin, isOpenAtLogin, setOpenAtLogin } from './loginItem'
 import { readQuota } from '../integrations/quota'
@@ -61,6 +61,7 @@ import { createSessionTrash } from './services/sessionTrash'
 import { createAckUndo } from './services/ackUndo'
 import { pickFolder, type FolderPick } from './pickFolder'
 import { sessionKey, sessionKeys } from './ipcArgs'
+import { MAX_TEXT, TOO_LONG } from '@shared/textLimit'
 import { registerReportHandlers } from './ipcReports'
 import { defaultReportsFolder, notesFolder } from './services/reports'
 import { getBriefingPayload } from './services/briefing'
@@ -68,7 +69,6 @@ import { listTurns } from './db/turns'
 import { currentAway } from './awayWatch'
 
 const MAX_ID = 128
-const MAX_TEXT = 2000
 const MAX_NOTE = 20_000
 const MAX_BATCH = 500
 const TARGETS: ReadonlySet<string> = new Set<CaptureTarget>(['today', 'inbox'])
@@ -84,7 +84,8 @@ function id(v: unknown): string {
 }
 
 function text(v: unknown): string {
-  if (typeof v !== 'string' || !v.trim() || v.length > MAX_TEXT) throw new Error('Text must be 1-2000 characters')
+  if (typeof v !== 'string' || !v.trim()) throw new Error('Text must not be empty')
+  if (v.length > MAX_TEXT) throw new Error(TOO_LONG)
   return v
 }
 
@@ -155,7 +156,12 @@ function registerItemHandlers(ctx: AppContext, focus: Focus): void {
     captureText(db, text(t), oneOf<CaptureTarget>(TARGETS, target, 'capture target'), Date.now(), ctx.settings()),
   )
   handle(CHANNELS.complete, (i: unknown) => void completeItem(db, id(i), Date.now()))
-  handle(CHANNELS.reopen, (i: unknown) => void reopenItem(db, id(i), Date.now()))
+  handle(CHANNELS.reopen, (i: unknown) => {
+    const doneAt = getItem(db, id(i))?.doneAt ?? null
+    reopenItem(db, id(i), Date.now())
+    // Taken back on a later day: that day's note loses the line too.
+    if (doneAt !== null) ctx.syncObsidian(dayKey(doneAt, ctx.settings().dayStartHour))
+  })
   handle(CHANNELS.postpone, (i: unknown) => void postponeItem(db, id(i), Date.now(), ctx.settings()))
   handle(CHANNELS.plan, (i: unknown, target: unknown) => {
     planItem(db, id(i), oneOf<PlanTarget>(PLANS, target, 'plan'), Date.now(), ctx.settings())

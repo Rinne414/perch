@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { failureText } from '@shared/textLimit'
 import { groupTimeline, type DayView, type TimelineEntry } from '@shared/calendar'
 import { dayKey, daysBetween } from '@shared/day'
 import { clock, dayTitle } from '@shared/format'
@@ -169,7 +170,7 @@ function LineInput({ draft, placeholder, label, onEnter }: LineInputProps): Reac
   const show = useToast()
   const submit = (): void => {
     if (!text.trim()) return
-    send(onEnter).catch(() => show('沒有記上，可能是未來的時間，或看不懂'))
+    send(onEnter).catch((err: unknown) => show(failureText(err, '沒有記上，可能是未來的時間，或看不懂')))
   }
   return (
     <input

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { failureText } from '@shared/textLimit'
 import { addToast, liveToasts, nextChange, splitToasts, type Toast } from '@shared/toasts'
 import { WindowIcon } from './Icons'
 import './toast.css'
@@ -39,7 +40,7 @@ export function useAction(): (action: () => Promise<unknown>) => void {
   const show = useToast()
   return useCallback(
     (action) => {
-      action().catch(() => show('沒有成功，再試一次看看'))
+      action().catch((err: unknown) => show(failureText(err, '沒有成功，再試一次看看')))
     },
     [show],
   )

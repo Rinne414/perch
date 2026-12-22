@@ -65,6 +65,11 @@ export function deleteEvent(db: DatabaseSync, id: number): void {
   db.prepare('DELETE FROM events WHERE id = ?').run(id)
 }
 
+/** Removes the event an item left at one moment, such as the "done" of a tick that is taken back. */
+export function deleteItemEvent(db: DatabaseSync, itemId: string, type: TimelineEventType, at: number): void {
+  db.prepare('DELETE FROM events WHERE item_id = ? AND type = ? AND at = ?').run(itemId, type, at)
+}
+
 export function deleteEventsBySource(db: DatabaseSync, source: string): number {
   return Number(db.prepare('DELETE FROM events WHERE source = ?').run(source).changes)
 }

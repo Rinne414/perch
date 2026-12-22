@@ -141,9 +141,10 @@ describe('text that two parsers could read differently', () => {
     expect(safeQuote(`| a | b |\n|---|---|\n${space}\n| \`a | \`= x\` |`)).toContain('\\`= x\\`')
   })
 
-  test('math marks beside code are text, since a formula could swallow the start of a code block', () => {
+  test('math marks are text, since a formula could swallow the start of code, even in the next reply', () => {
     expect(safeQuote(`$$\n${BT}\n$$\n${BT}`)).toBe(`\\$\\$\n${BT}\n$$\n${BT}`)
-    expect(safeQuote('$$\nx^2\n$$')).toBe('$$\nx^2\n$$')
+    expect(safeQuote('$$\nx^2\n$$')).toBe('\\$\\$\nx^2\n\\$\\$')
+    expect(safeInline('costs $5')).toBe('costs \\$5')
     expect(safeInline('$a `x$ <img src=x>`')).toBe('\\$a `x$ <img src=x>`')
     expect(safeQuote('%% hidden %%')).toBe('\\%\\% hidden \\%\\%')
   })

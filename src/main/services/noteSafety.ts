@@ -37,10 +37,12 @@ const runAt = (line: string, from: number, char: string): number => {
   return end - from
 }
 
-const HAS_CODE = /`|~~~/
 const DOLLAR = /(\\*)\$/g
 
-/** A formula could swallow the start of code further on, and free its end. So beside code, dollar signs are only dollar signs. */
+/**
+ * A formula could swallow the start of code further on, even in the next reply of the same note,
+ * and free its end. So dollar signs are only dollar signs.
+ */
 const withoutMath = (text: string): string => text.replace(DOLLAR, (whole, slashes: string) => (slashes.length % 2 === 0 ? `${slashes}\\$` : whole))
 
 /** Where the code span opened by `size` backticks closes (just past it), or -1. */
@@ -67,8 +69,8 @@ const asText = (span: string): string => escapeLive(span.replace(/[\\`$]/g, '\\$
  * escaped too, since Markdown would pair them with one on the next line; so are those of a plugin query, and in a
  * table those of code with a pipe in it, which would be cut in two there.
  */
-export function safeInline(line: string, inTable = false, besideCode = HAS_CODE.test(line)): string {
-  const prose = (text: string): string => escapeLive(besideCode ? withoutMath(text) : text)
+export function safeInline(line: string, inTable = false): string {
+  const prose = (text: string): string => escapeLive(withoutMath(text))
   let out = ''
   let plain = 0
   for (let i = 0; i < line.length; i++) {
@@ -144,12 +146,11 @@ function codeBlock(open: Fence, body: readonly string[]): string[] {
 export function safeQuote(text: string): string {
   const lines = text.replace(/\r\n?/g, '\n').split('\n')
   const inTable = tableLines(lines)
-  const hasCode = HAS_CODE.test(text)
   const out: string[] = []
   for (let i = 0; i < lines.length; i++) {
     const open = fenceOf(lines[i])
     if (!open) {
-      out.push(safeInline(lines[i], inTable[i], hasCode))
+      out.push(safeInline(lines[i], inTable[i]))
       continue
     }
     const body: string[] = []

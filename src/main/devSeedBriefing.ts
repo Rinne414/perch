@@ -12,7 +12,7 @@ type Step = Omit<AgentEvent, 'v' | 'agent' | 'sessionId'> & { readonly at: numbe
 /** The long, many-line report a finished session leaves: nothing left for the person, two points not verified. */
 const LONG_REPLY = [
   '## 結論',
-  'MiniMax-H3-Image 已經能在這台電腦出圖和改圖，4 MP 一張約 11 到 78 秒。節點併進 ComfyUI-MiniMaxH3-Tools，發了 0.2.0 和 0.2.1，兩版都通過 Comfy Registry 審核。',
+  '新模型已經能出圖和改圖，一張約 11 到 78 秒。節點打包好了，發了 0.2.0 和 0.2.1，兩版都通過審核。',
   '',
   '## 你需要做的事',
   '沒有。',
@@ -20,7 +20,7 @@ const LONG_REPLY = [
   '## 做了什麼',
   '- 下載模型並放進 models/diffusion_models，沿用你原本的資料夾',
   '- 寫了文生圖、參考圖編輯兩個範例工作流',
-  '- 節點包加上 H3 Image 的載入器和取樣器',
+  '- 節點包加上新模型的載入器和取樣器',
   '- 0.2.0 推上 GitHub，送 Comfy Registry 審核，通過',
   '- 0.2.1 修了 Windows 路徑有空格時找不到模型的問題，也通過了',
   '',
@@ -32,7 +32,7 @@ const LONG_REPLY = [
   '',
   '自動測試 **453 通過**，用 `pytest -q` 跑的：',
   '```',
-  'python -m pytest -q tests/ --maxfail=1 --durations=5 --basetemp=C:/ComfyUI-aki-v1.6/temp/pytest',
+  'python -m pytest -q tests/ --maxfail=1 --durations=5 --basetemp=C:/code/image-nodes/temp',
   '```',
   '',
   '## 還沒驗證的',
@@ -71,7 +71,7 @@ const README_REPLY = [
 /** A running session's latest report, with what comes next. */
 const COMPARE_REPLY = [
   '## 結論',
-  '比較表寫好了，放在 docs/eag-compare.md。按姿勢／角度找圖目前做不到，要先有標籤。',
+  '比較表寫好了，放在 docs/compare.md。按拍攝角度找照片目前做不到，要先有標籤。',
   '',
   '## 下一步',
   '- 比較表第 3 欄的數字是估的，要你給實測值',
@@ -85,11 +85,11 @@ function seedFinished(db: DatabaseSync, now: number, cwd: (name: string) => stri
   const yesterday = new Date(now - DAY)
   const lateLastNight = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), 23, 8).getTime()
   play(db, 'claude-code', 'b2', [
-    { at: lateLastNight, status: 'running', cwd: cwd('ComfyUI-aki-v1.6'), name: 'ComfyUI 新模型工作流與節點打包', prompt: 'A new model has come, help me deploy and run, make an optimized workflow, and see if we can make a nodes pack.' },
+    { at: lateLastNight, status: 'running', cwd: cwd('image-nodes'), name: '新模型的工作流與節點打包', prompt: '把新的繪圖模型接進來，寫兩個範例工作流，再打包成節點' },
     { at: lateLastNight + 2 * HOUR, status: 'done', reply: '模型跑起來了，第一張圖 78 秒。\n接下來做工作流。' },
-    { at: now - 3 * HOUR, status: 'running', prompt: 'ok, release it' },
+    { at: now - 3 * HOUR, status: 'running', prompt: '可以，發布吧' },
     { at: now - 80 * MIN, status: 'done', reply: '0.2.1 推上 GitHub，送 Comfy Registry 審核\n\n審核通常要一兩個小時。' },
-    { at: now - 70 * MIN, status: 'running', prompt: 'summarize this session and give me a pdf' },
+    { at: now - 70 * MIN, status: 'running', prompt: '把這次做的事整理成一份 PDF' },
     { at: now - 8 * MIN, status: 'done', reply: LONG_REPLY },
     // A background notice answered with one line after the real report: the report stays the long one.
     { at: now - 7 * MIN, status: 'done', reply: '好，PDF 也存好了。' },
@@ -119,14 +119,14 @@ export function seedBriefing(db: DatabaseSync, now: number, cwd: (name: string) 
   play(db, 'claude-code', 'b1', [
     { at: now - 2 * HOUR, status: 'running', cwd: cwd('perch'), name: 'Perch 回來簡報', prompt: '幫我想想，回來的時候怎麼一眼看到 agent 們做了什麼' },
     { at: now - 100 * MIN, status: 'done', reply: '畫了兩個版本的樣稿，放在畫布上。' },
-    { at: now - 95 * MIN, status: 'running', prompt: 'I think you should make it cooler. For sure you should keep most of the uiux is presenting useful informations.' },
+    { at: now - 95 * MIN, status: 'running', prompt: '第二版比較好讀，照這個做，字再大一點' },
     { at: now - 30 * MIN, status: 'done', reply: '改好三項設定，Perch 開始留下完整的話和完整的回覆，畫了這張圖。' },
     { at: now - 6 * MIN, status: 'needs_input', detail: '這個指揮台的方向對不對，哪裡還不夠？' },
   ], now)
   play(db, 'claude-code', 'b3', [
-    { at: now - 2 * DAY - 3 * HOUR, status: 'running', cwd: cwd('sd-image-sorter'), name: '膠水編程與 EAG 對比', prompt: '比較一下 EAG 和我們的分類器' },
+    { at: now - 2 * DAY - 3 * HOUR, status: 'running', cwd: cwd('photo-sorter'), name: '照片分類器比較', prompt: '比較一下新舊兩個照片分類器' },
     { at: now - 50 * MIN, status: 'done', reply: COMPARE_REPLY },
-    { at: now - 45 * MIN, status: 'running', prompt: 'ok add them. For 按姿勢／角度找圖, I think it can be first using tagger to tag the images, and then search with keywords?' },
+    { at: now - 45 * MIN, status: 'running', prompt: '先把比較表補完，再試試用標籤找照片' },
     // Quiet for a while: the lanes say it may be stuck.
     { at: now - 14 * MIN, status: 'running' },
   ], now)
@@ -140,7 +140,7 @@ function seedLeftBehind(db: DatabaseSync, cwd: (name: string) => string): void {
     ['u1', '翻譯說明文件', 'done', HOUR, 'docs'],
     ['u2', '升級 electron-builder', 'needs_input', 3 * DAY, 'perch'],
     ['u3', '研究 LoRA 訓練參數', 'done', 12 * DAY, 'lora-lab'],
-    ['u4', '清理舊的 workflow', 'failed', 31 * DAY, 'ComfyUI-aki-v1.6'],
+    ['u4', '清理舊的 workflow', 'failed', 31 * DAY, 'image-nodes'],
   ]
   for (const [id, name, status, before, folder] of left) {
     const at = cutoff - before

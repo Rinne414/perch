@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { isDecision } from '@shared/briefing'
+import { CrashGuard } from '../components/CrashGuard'
 import { dayTitle } from '@shared/format'
 import { MAIN_TABS, type MainPayload, type MainTab } from '@shared/ipc'
 import type { Item } from '@shared/types'
@@ -66,6 +67,15 @@ function counts(payload: MainPayload | null): Partial<Record<MainTab, number>> {
   }
 }
 
+/** What each number beside a tab counts. */
+const COUNTED: Partial<Record<MainTab, string>> = {
+  briefing: '個等你決定',
+  today: '件排在今天',
+  agents: '個等你處理：等你決定的，加上跑完還沒看的',
+  inbox: '件還沒排日期',
+  routines: '件該做了',
+}
+
 function Sidebar({ tab, payload, onPick }: { tab: MainTab; payload: MainPayload | null; onPick: (t: MainTab) => void }): React.JSX.Element {
   const n = counts(payload)
   const title = payload ? dayTitle(payload.view.day) : null
@@ -81,7 +91,11 @@ function Sidebar({ tab, payload, onPick }: { tab: MainTab; payload: MainPayload 
       >
         <Icon />
         <span className="label">{label}</span>
-        {!!n[t] && <span className="n">{n[t]}</span>}
+        {!!n[t] && (
+          <span className="n" title={`${n[t]} ${COUNTED[t] ?? ''}`}>
+            {n[t]}
+          </span>
+        )}
       </button>
     )
   }
@@ -190,16 +204,18 @@ export function MainWindow(): React.JSX.Element {
         <div className="mw-body">
           <TitleBar />
           <div className={`mw-split${side ? ' with-detail' : ''}`}>
-            <main className="mw-pane" key={tab}>
+            <main className="mw-pane" key={tab} data-tab={tab}>
               {payload ? (
-                <Content
-                  tab={tab}
-                  payload={payload}
-                  at={at}
-                  selected={side ? selected : null}
-                  onOpen={(id) => setSelected(id === selected ? null : id)}
-                  onNavigate={pick}
-                />
+                <CrashGuard>
+                  <Content
+                    tab={tab}
+                    payload={payload}
+                    at={at}
+                    selected={side ? selected : null}
+                    onOpen={(id) => setSelected(id === selected ? null : id)}
+                    onNavigate={pick}
+                  />
+                </CrashGuard>
               ) : (
                 error && <p className="mw-empty">{error}</p>
               )}

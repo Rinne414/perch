@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { CaptureView } from './capture/CaptureView'
 import { FloatView } from './float/FloatView'
 import { MainWindow } from './mainwin/MainWindow'
+import { CrashGuard } from './components/CrashGuard'
 import { CountdownView } from './off/CountdownView'
 import { PrintView } from './print/PrintView'
 import { RestoreView } from './restore/RestoreView'
@@ -33,7 +34,11 @@ function Root(): React.JSX.Element {
     apply()
     return window.api.onChanged(apply)
   }, [])
-  return <View />
+  return (
+    <CrashGuard window>
+      <View />
+    </CrashGuard>
+  )
 }
 
 createRoot(document.getElementById('root')!).render(

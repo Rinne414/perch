@@ -1,0 +1,49 @@
+/* Uses no window's own styles, so it reads the same wherever something broke. */
+.crash {
+  margin: auto;
+  max-width: 440px;
+  padding: 24px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.crash--window {
+  height: 100%;
+  align-content: center;
+  -webkit-app-region: drag;
+}
+
+.crash-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.crash-why {
+  font: 12px/1.5 'Cascadia Mono', Consolas, monospace;
+  color: rgba(255, 255, 255, 0.6);
+  overflow-wrap: anywhere;
+}
+
+.crash-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  -webkit-app-region: no-drag;
+}
+
+.crash-acts button {
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.crash-acts button:hover {
+  background: rgba(255, 255, 255, 0.18);
+}

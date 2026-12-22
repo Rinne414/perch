@@ -21,6 +21,7 @@ import { startScheduler } from './scheduler'
 import { startDailyBackups, writeBackup } from './services/backup'
 import { createObsidianSync } from './services/obsidian'
 import { settleAutoReports } from './services/settings'
+import { reportStartupFailure } from './startupFailure'
 import { createTray, setTrayShutdown, type TrayActions } from './tray'
 import { createCaptureWindow, toggleCapture } from './windows/capture'
 import { createFloatWindow, readFloatState, saveFloatPinned } from './windows/float'
@@ -44,6 +45,7 @@ let captureShortcut = ''
 const log = createLog(logsDir())
 
 const WELCOMED = 'welcomed'
+const MAX_CONSOLE_LINE = 2000
 
 const alive = (win: BrowserWindow | null): win is BrowserWindow => win !== null && !win.isDestroyed()
 
@@ -211,6 +213,12 @@ if (!app.requestSingleInstanceLock()) {
   process.on('uncaughtException', (err) => log.error('Uncaught exception', err))
   process.on('unhandledRejection', (reason) => log.error('Unhandled rejection', reason))
   app.on('render-process-gone', (_e, _contents, details) => log.error(`A window stopped: ${details.reason} (${details.exitCode})`))
+  // What broke inside a window (a view that could not be drawn) is only said on its console.
+  app.on('web-contents-created', (_e, contents) => {
+    contents.on('console-message', ({ level, message }) => {
+      if (level === 'error') log.error(`In a window: ${message.slice(0, MAX_CONSOLE_LINE)}`)
+    })
+  })
   // Starting the app again opens the main window, or the reopen window from its own shortcut.
   app.on('second-instance', (_e, argv) => (argv.includes(RESTORE_ARG) ? openRestore() : openMain()))
   // Closing every window keeps the app alive in the tray.
@@ -225,5 +233,11 @@ if (!app.requestSingleInstanceLock()) {
     tray?.destroy()
     db?.close()
   })
-  void app.whenReady().then(start)
+  void app
+    .whenReady()
+    .then(start)
+    .catch((err: unknown) => {
+      log.error('Perch could not start', err)
+      reportStartupFailure(err, db !== null)
+    })
 }

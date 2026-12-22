@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { CrashGuard } from '../components/CrashGuard'
 import { PhoneApp } from './PhoneApp'
 import './phone.css'
 
@@ -10,6 +11,8 @@ if ('serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <PhoneApp />
+    <CrashGuard>
+      <PhoneApp />
+    </CrashGuard>
   </StrictMode>,
 )

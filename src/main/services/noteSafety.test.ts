@@ -96,7 +96,7 @@ describe('code spans that would not stay code', () => {
   })
 
   test('an inline plugin query is shown as text, not run', () => {
-    expect(safeInline('see `$= dv.pages()` and ` = this.file`')).toBe('see \\`$= dv.pages()\\` and \\` = this.file\\`')
+    expect(safeInline('see `$= dv.pages()` and ` = this.file`')).toBe('see \\`\\$= dv.pages()\\` and \\` = this.file\\`')
     expect(safeInline('``= "<img src=x>"``')).toBe('\\`\\`= "\\<img src=x>"\\`\\`')
     expect(safeInline('run `a = 1`')).toBe('run `a = 1`')
   })
@@ -104,7 +104,7 @@ describe('code spans that would not stay code', () => {
 
 describe('text that two parsers could read differently', () => {
   test('a backslash inside a query span cannot free the backtick after it', () => {
-    expect(safeInline('x ``= \\`$= evil() //` ``')).toBe('x \\`\\`= \\\\\\`$= evil() //\\` \\`\\`')
+    expect(safeInline('x ``= \\`$= evil() //` ``')).toBe('x \\`\\`= \\\\\\`\\$= evil() //\\` \\`\\`')
   })
 
   test('in a table a cell ends at the pipe, inside code too, so such a span is text', () => {
@@ -115,7 +115,7 @@ describe('text that two parsers could read differently', () => {
   })
 
   test('a fence in a list item ends with the item, so the line after it is not code', () => {
-    expect(safeQuote(`- x\n  ${BT}\n  code\n<img src=x>`)).toBe(`- x\n  ${BT}\n  code\n  ${BT}\n\\<img src=x>`)
+    expect(safeQuote(`- x\n  ${BT}\n  code\n<img src=x>`)).toBe(`- x\n${BT}\ncode\n${BT}\n\\<img src=x>`)
   })
 
   test('backticks after the opening ones make it no fence', () => {
@@ -130,5 +130,21 @@ describe('text that two parsers could read differently', () => {
 
   test('an opening line with a pipe can be a table header, so it is no fence', () => {
     expect(safeQuote('~~~js | b\n---|---\n![x](y)')).toBe('\\~~~js | b\n---|---\n\\![x](y)')
+  })
+
+  test('a closing line the reader may see earlier than Perch does frees nothing', () => {
+    expect(safeQuote(`- x\n  ${BT}\n     ${BT}\n  <img src=x>\n  ${BT}`)).toBe(`- x\n${BT}\n${BT}\n  \\<img src=x>\n${BT}\n${BT}`)
+  })
+
+  test.each(['\u00a0', '\u3000'])('a line of only %j is not blank to Markdown, in a fence or a table', (space) => {
+    expect(safeQuote(`${BT}\n${BT}${space}\n<img src=x>\n${BT}`)).toBe(`${BT}\`\n${BT}${space}\n<img src=x>\n${BT}\``)
+    expect(safeQuote(`| a | b |\n|---|---|\n${space}\n| \`a | \`= x\` |`)).toContain('\\`= x\\`')
+  })
+
+  test('math marks beside code are text, since a formula could swallow the start of a code block', () => {
+    expect(safeQuote(`$$\n${BT}\n$$\n${BT}`)).toBe(`\\$\\$\n${BT}\n$$\n${BT}`)
+    expect(safeQuote('$$\nx^2\n$$')).toBe('$$\nx^2\n$$')
+    expect(safeInline('$a `x$ <img src=x>`')).toBe('\\$a `x$ <img src=x>`')
+    expect(safeQuote('%% hidden %%')).toBe('\\%\\% hidden \\%\\%')
   })
 })

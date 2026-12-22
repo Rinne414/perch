@@ -29,12 +29,19 @@ const escapeLive = (text: string): string =>
   text
     .replace(LIVE, (whole, slashes: string) => (slashes.length % 2 === 0 ? `${slashes}\\${whole.slice(slashes.length)}` : whole))
     .replace(TILDES, '\\$&')
+    .replaceAll('%%', '\\%\\%')
 
 const runAt = (line: string, from: number, char: string): number => {
   let end = from
   while (line[end] === char) end++
   return end - from
 }
+
+const HAS_CODE = /`|~~~/
+const DOLLAR = /(\\*)\$/g
+
+/** A formula could swallow the start of code further on, and free its end. So beside code, dollar signs are only dollar signs. */
+const withoutMath = (text: string): string => text.replace(DOLLAR, (whole, slashes: string) => (slashes.length % 2 === 0 ? `${slashes}\\$` : whole))
 
 /** Where the code span opened by `size` backticks closes (just past it), or -1. */
 function spanEnd(line: string, from: number, size: number): number {
@@ -53,14 +60,15 @@ const INLINE_QUERY = /^\s*\$?=/
 const CELL_END = /(?<!\\)\|/
 
 /** Inline code turned into plain text that reads the same. */
-const asText = (span: string): string => escapeLive(span.replace(/[\\`]/g, '\\$&'))
+const asText = (span: string): string => escapeLive(span.replace(/[\\`$]/g, '\\$&'))
 
 /**
  * One line made safe: escaped outside inline code. Backticks that close nothing on this line are
  * escaped too, since Markdown would pair them with one on the next line; so are those of a plugin query, and in a
  * table those of code with a pipe in it, which would be cut in two there.
  */
-export function safeInline(line: string, inTable = false): string {
+export function safeInline(line: string, inTable = false, besideCode = HAS_CODE.test(line)): string {
+  const prose = (text: string): string => escapeLive(besideCode ? withoutMath(text) : text)
   let out = ''
   let plain = 0
   for (let i = 0; i < line.length; i++) {
@@ -72,13 +80,13 @@ export function safeInline(line: string, inTable = false): string {
     if (size === 0) continue
     const end = spanEnd(line, i + size, size)
     const code = end === -1 ? '' : line.slice(i + size, end - size)
-    out += escapeLive(line.slice(plain, i))
+    out += prose(line.slice(plain, i))
     if (end === -1) out += asText(line.slice(i, i + size))
     else out += INLINE_QUERY.test(code) || (inTable && CELL_END.test(code)) ? asText(line.slice(i, end)) : line.slice(i, end)
     plain = end === -1 ? i + size : end
     i = plain - 1
   }
-  return out + escapeLive(line.slice(plain))
+  return out + prose(line.slice(plain))
 }
 
 function safeFenceInfo(info: string): string {
@@ -92,51 +100,68 @@ const TABLE_RULE = /^[\s>|:+*.\d-]*-[\s|:-]*$/
 /** For each line, whether a table could be in its paragraph. */
 function tableLines(lines: readonly string[]): boolean[] {
   const marks = lines.map((line) => TABLE_RULE.test(line))
-  for (let i = 1; i < lines.length; i++) if (marks[i - 1] && lines[i].trim()) marks[i] = true
-  for (let i = lines.length - 2; i >= 0; i--) if (marks[i + 1] && lines[i].trim()) marks[i] = true
+  for (let i = 1; i < lines.length; i++) if (marks[i - 1] && !isBlank(lines[i])) marks[i] = true
+  for (let i = lines.length - 2; i >= 0; i--) if (marks[i + 1] && !isBlank(lines[i])) marks[i] = true
   return marks
 }
 
 interface Fence {
-  readonly indent: string
+  readonly indent: number
   readonly char: string
   readonly size: number
+  readonly info: string
 }
+
+/** Markdown's own idea of a blank line: a no-break or full-width space is not one. */
+const isBlank = (line: string): boolean => /^[ \t]*$/.test(line)
 
 /** The fence a line opens. Backticks after the opening ones make it ordinary text, and a pipe perhaps a table's header. */
-function fenceOf(line: string): (Fence & { readonly info: string }) | null {
+function fenceOf(line: string): Fence | null {
   const m = FENCE.exec(line)
   if (!m || m[3].includes('|') || (m[2][0] === '`' && m[3].includes('`'))) return null
-  return { indent: m[1], char: m[2][0], size: m[2].length, info: m[3] }
+  return { indent: m[1].length, char: m[2][0], size: m[2].length, info: m[3] }
 }
 
-/** A line further left than an indented fence ends the list item the fence may be in, and the fence with it. */
-const leaves = (line: string, open: Fence): boolean => line.trim() !== '' && !line.startsWith(open.indent)
+/** Whether a line, without the fence's own indent, closes it. */
+function closes(line: string, open: Fence): boolean {
+  const fence = fenceOf(line)
+  return fence !== null && fence.char === open.char && fence.size >= open.size && isBlank(fence.info)
+}
 
-const closing = (f: Fence): string => f.indent + f.char.repeat(f.size)
+const withoutIndent = (line: string, indent: number): string => line.replace(new RegExp(`^ {0,${indent}}`), '')
+
+/**
+ * A code block written anew: at the left edge, so no list item or quote can end it, and with a fence
+ * longer than any inside it. Every reader then ends it in the same place, wherever Perch cut the reply.
+ */
+function codeBlock(open: Fence, body: readonly string[]): string[] {
+  const runs = body.flatMap((line) => line.match(open.char === '`' ? /`{3,}/g : /~{3,}/g) ?? [])
+  const fence = open.char.repeat(Math.max(open.size, ...runs.map((run) => run.length + 1)))
+  return [`${fence}${safeFenceInfo(open.info)}`, ...body, fence]
+}
 
 /** A reply or prompt made safe to quote in a note; ordinary Markdown comes through unchanged. */
 export function safeQuote(text: string): string {
-  const out: string[] = []
   const lines = text.replace(/\r\n?/g, '\n').split('\n')
   const inTable = tableLines(lines)
-  let open: Fence | null = null
-  lines.forEach((line, i) => {
-    if (open && leaves(line, open)) {
-      out.push(closing(open))
-      open = null
+  const hasCode = HAS_CODE.test(text)
+  const out: string[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const open = fenceOf(lines[i])
+    if (!open) {
+      out.push(safeInline(lines[i], inTable[i], hasCode))
+      continue
     }
-    const fence = fenceOf(line)
-    if (open) {
-      if (fence && fence.char === open.char && fence.size >= open.size && fence.info.trim() === '') open = null
-      out.push(line)
-    } else if (fence) {
-      open = fence
-      out.push(`${closing(fence)}${safeFenceInfo(fence.info)}`)
-    } else {
-      out.push(safeInline(line, inTable[i]))
+    const body: string[] = []
+    for (i++; i < lines.length; i++) {
+      // Further left than the fence: the list item it was in is over, and this line is not code.
+      const isOutside = !isBlank(lines[i]) && !lines[i].startsWith(' '.repeat(open.indent))
+      if (isOutside) i--
+      const line = withoutIndent(lines[i], open.indent)
+      if (isOutside || closes(line, open)) break
+      body.push(line)
     }
-  })
-  if (open) out.push(closing(open))
+    out.push(...codeBlock(open, body))
+  }
   return out.join('\n')
 }

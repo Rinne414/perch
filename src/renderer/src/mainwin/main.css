@@ -1,4 +1,4 @@
-/* Main window. Rows, check circles, meters and agent dots come from float.css so both windows read the same. */
+/* Main window, in the colours of graphite.css. Rows, check circles, meters and agent dots come from float.css so both windows read the same. */
 .mw {
   height: 100%;
   display: grid;
@@ -12,7 +12,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 14px 10px 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--side);
   border-right: 1px solid var(--line);
 }
 
@@ -48,7 +48,7 @@
 }
 
 .mw .nav.on {
-  background: var(--press);
+  background: var(--raise);
   color: var(--text);
   font-weight: 500;
 }
@@ -199,7 +199,7 @@
 
 /* Rows: the title area is a button that opens the detail panel. */
 .mw .row.selected {
-  background: var(--press);
+  background: var(--raise);
 }
 
 .mw .main.open {

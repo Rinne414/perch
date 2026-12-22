@@ -1,0 +1,35 @@
+/*
+ * The main window: solid graphite on every tab (owner, 2026-12-22). It gives the names in glass.css
+ * its own values, so shared parts follow by themselves; the small windows keep the glass.
+ */
+:root[data-view='main'] {
+  --bg: #1a1c20;
+  --side: #15171a;
+  --surface: #22252a;
+  --raise: #2a2e34;
+  --line-2: #434851;
+
+  --text: #eceef1;
+  --dim: #aab0b8;
+  --faint: #9298a1;
+  --line: #33373e;
+  /* See-through, so they show on the page, on a card and on a button alike. */
+  --hover: rgba(255, 255, 255, 0.05);
+  --press: rgba(255, 255, 255, 0.12);
+  --field: #2a2e34;
+  --input: var(--surface);
+  --input-line: var(--line-2);
+  --inset: var(--surface);
+  --pop: var(--raise);
+  --glass: var(--bg);
+  --edge: none;
+
+  --wait: #e3708c;
+  --done: #8cc9a0;
+  --late: #ff8a78;
+  --info: #9ab4d6;
+  --wait-rgb: 227, 112, 140;
+  --done-rgb: 140, 201, 160;
+  --late-rgb: 255, 138, 120;
+  --info-rgb: 154, 180, 214;
+}

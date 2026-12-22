@@ -4,7 +4,7 @@ import type { BrowserWindowConstructorOptions } from 'electron'
 const GLASS_BASE = '#0d1120'
 
 /**
- * The blur behind the glass comes from the system: acrylic on Windows 11, vibrancy on macOS.
+ * For the small windows; the main window is solid. The blur behind the glass comes from the system: acrylic on Windows 11, vibrancy on macOS.
  * Linux has no blur a window can ask for, and a transparent window without a compositor turns
  * black, so there the window is solid and the page's navy tint reads the same.
  */

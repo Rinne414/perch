@@ -5,13 +5,14 @@ import { getSetting, setSetting } from '../db/settings'
 import { iconPath } from '../paths'
 import { onScreen, watchBounds, type SavedBounds } from './bounds'
 import { loadView, preloadPath } from './load'
-import { glassWindowOptions } from './glass'
 
 interface MainState {
   readonly bounds: SavedBounds
   readonly maximized: boolean
 }
 
+/** The page's own background (graphite.css), so nothing flashes before it is drawn. */
+const GRAPHITE = '#1a1c20'
 const KEY = 'mainWindow'
 const DEFAULT_STATE: MainState = { bounds: { width: 1000, height: 680 }, maximized: false }
 
@@ -27,7 +28,7 @@ export function createMainWindow(db: DatabaseSync, tab: MainTab = 'briefing'): B
     show: false,
     title: 'Perch',
     icon: iconPath(),
-    ...glassWindowOptions(),
+    backgroundColor: GRAPHITE,
     hasShadow: true,
     webPreferences: { preload: preloadPath(), contextIsolation: true, sandbox: true },
   })

@@ -1,33 +1,33 @@
 /*
- * 簡報 deck: the whole window wears it while the tab is open (.mw--deck on the window root).
- * Graphite, with one light thing on it: the paper notes of 等你決定. Every colour and font is a
- * token here; parts, lanes, cards and the log follow in their own files.
+ * 簡報 deck (.mw--deck on the window root while the tab is open): the window's graphite, with one
+ * light thing on it, the paper notes of 等你決定. The shared colours come from graphite.css; what
+ * only the deck has is a token here; parts, lanes, cards and the log follow in their own files.
  */
 .mw--deck {
-  --bf-bg: #1a1c20;
-  --bf-side: #15171a;
-  --bf-surface: #22252a;
-  --bf-raise: #2a2e34;
-  --bf-line: #33373e;
-  --bf-line-2: #434851;
-  --bf-tx: #eceef1;
-  --bf-tx2: #aab0b8;
-  --bf-tx3: #8a9099;
+  --bf-bg: var(--bg);
+  --bf-side: var(--side);
+  --bf-surface: var(--surface);
+  --bf-raise: var(--raise);
+  --bf-line: var(--line);
+  --bf-line-2: var(--line-2);
+  --bf-tx: var(--text);
+  --bf-tx2: var(--dim);
+  --bf-tx3: var(--faint);
   --bf-hi: #f4f5f7;
   --bf-paper: #f1eee6;
   --bf-ink: #1c1d20;
   --bf-ink-2: #55575c;
   --bf-paper-line: #cfc9bc;
-  --bf-wait: #e3708c;
+  --bf-wait: var(--wait);
   --bf-wait-ink: #a8314f;
-  --bf-run: #9ab4d6;
-  --bf-done: #8cc9a0;
-  --bf-fail: #ff8a78;
-  --bf-left: #8a9099;
-  --bf-wait-rgb: 227, 112, 140;
-  --bf-run-rgb: 154, 180, 214;
-  --bf-done-rgb: 140, 201, 160;
-  --bf-fail-rgb: 255, 138, 120;
+  --bf-run: var(--info);
+  --bf-done: var(--done);
+  --bf-fail: var(--late);
+  --bf-left: var(--faint);
+  --bf-wait-rgb: var(--wait-rgb);
+  --bf-run-rgb: var(--info-rgb);
+  --bf-done-rgb: var(--done-rgb);
+  --bf-fail-rgb: var(--late-rgb);
   --bf-left-rgb: 138, 144, 153;
   --bf-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
   --bf-num: 'Bahnschrift', 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
@@ -40,50 +40,15 @@
   --md-mark: var(--bf-tx2);
   --md-rule: var(--bf-line);
   --md-th: var(--bf-tx2);
-
-  background: var(--bf-bg);
-  color: var(--bf-tx);
 }
 
-/* The sidebar in the same graphite: same items, places and sizes; only colours change. */
-.mw--deck .side {
-  background: var(--bf-side);
-  border-right-color: var(--bf-line);
-}
-
-.mw--deck .brand span,
-.mw--deck .nav,
-.mw--deck .wc {
-  color: var(--bf-tx2);
-}
-
-.mw--deck .nav:hover,
-.mw--deck .wc:hover {
-  background: var(--bf-surface);
-  color: var(--bf-tx);
-}
-
-.mw--deck .nav.on {
-  color: var(--bf-tx);
-  background: var(--bf-raise);
-  box-shadow: none;
-}
-
-.mw--deck .nav .n {
-  font-family: var(--bf-num);
-  color: var(--bf-tx3);
-}
-
+/* On 簡報 its own count is what waits for an answer, so it wears that colour. */
 .mw--deck .nav.on .n {
   color: var(--bf-wait);
 }
 
 .mw--deck .mw-pane {
   padding: 4px 32px 32px;
-}
-
-.mw--deck .mw-pane::-webkit-scrollbar-thumb {
-  background: var(--bf-line-2);
 }
 
 /* Page */

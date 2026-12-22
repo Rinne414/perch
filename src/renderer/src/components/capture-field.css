@@ -6,10 +6,10 @@
 
 .capture-field input {
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--input-line);
   border-radius: 8px;
   padding: 8px 12px;
-  background: var(--field);
+  background: var(--input);
   color: var(--text);
   font: inherit;
   user-select: text;

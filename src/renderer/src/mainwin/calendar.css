@@ -77,7 +77,7 @@
 }
 
 .mw .day:hover {
-  background: var(--hover);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .mw .day .d {
@@ -104,8 +104,8 @@
 }
 
 .mw .day.sel {
-  border-color: rgba(157, 184, 255, 0.7);
-  background: rgba(157, 184, 255, 0.1);
+  border-color: rgba(var(--info-rgb), 0.7);
+  background: var(--raise);
 }
 
 /* One label per line under the date; CalendarTab works out how many fit. */
@@ -130,17 +130,17 @@
 }
 
 .mw .mark.sched {
-  background: rgba(157, 184, 255, 0.18);
+  background: rgba(var(--info-rgb), 0.18);
   color: var(--info);
 }
 
 .mw .mark.due {
-  background: rgba(255, 207, 107, 0.16);
+  background: rgba(var(--wait-rgb), 0.16);
   color: var(--wait);
 }
 
 .mw .mark.done {
-  background: rgba(110, 231, 176, 0.12);
+  background: rgba(var(--done-rgb), 0.12);
   color: var(--done);
 }
 
@@ -193,15 +193,15 @@
 }
 
 .mw .legend .sched {
-  background: rgba(157, 184, 255, 0.55);
+  background: rgba(var(--info-rgb), 0.55);
 }
 
 .mw .legend .due {
-  background: rgba(255, 207, 107, 0.55);
+  background: rgba(var(--wait-rgb), 0.55);
 }
 
 .mw .legend .done {
-  background: rgba(110, 231, 176, 0.5);
+  background: rgba(var(--done-rgb), 0.5);
 }
 
 .mw .legend .agent {
@@ -244,7 +244,7 @@
   gap: 1px;
   padding: 7px 10px;
   border-radius: 9px;
-  background: var(--field);
+  background: var(--inset);
 }
 
 .mw .stat b {
@@ -269,7 +269,7 @@
   align-items: center;
   padding: 7px 10px;
   border-radius: 9px;
-  background: rgba(157, 184, 255, 0.1);
+  background: rgba(var(--info-rgb), 0.1);
   font-size: 12.5px;
 }
 
@@ -500,7 +500,7 @@
 
 .mw .note-box:focus {
   outline: none;
-  border-color: rgba(157, 184, 255, 0.7);
+  border-color: rgba(var(--info-rgb), 0.7);
 }
 
 /* A count in brackets moves to the next line whole instead of breaking inside. */

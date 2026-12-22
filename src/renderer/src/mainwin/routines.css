@@ -59,8 +59,8 @@
 }
 
 .mw .wd button.on {
-  background: rgba(157, 184, 255, 0.22);
-  border-color: rgba(157, 184, 255, 0.6);
+  background: rgba(var(--info-rgb), 0.22);
+  border-color: rgba(var(--info-rgb), 0.6);
   color: var(--text);
 }
 
@@ -87,8 +87,8 @@
 }
 
 .mw .md button.on {
-  background: rgba(157, 184, 255, 0.22);
-  border-color: rgba(157, 184, 255, 0.6);
+  background: rgba(var(--info-rgb), 0.22);
+  border-color: rgba(var(--info-rgb), 0.6);
   color: var(--text);
 }
 
@@ -114,7 +114,7 @@
 }
 
 .mw .field.bad {
-  border-color: rgba(255, 138, 138, 0.6);
+  border-color: rgba(var(--late-rgb), 0.6);
 }
 
 .mw .when.next {

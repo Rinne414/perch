@@ -225,9 +225,9 @@ function GeneralSection({ info, setInfo }: { info: AppInfo | null; setInfo: (nex
           </button>
         </div>
         <div className="r general">
-          <span className="name">玻璃濃淡</span>
-          <span className="sub">後面常是白色視窗就選濃；桌布比較暗、想多透一點就選淡</span>
-          <div className="seg" role="radiogroup" aria-label="玻璃濃淡">
+          <span className="name">浮窗的玻璃濃淡</span>
+          <span className="sub">浮窗和快速輸入框用。後面常是白色視窗就選濃；桌布比較暗、想多透一點就選淡</span>
+          <div className="seg" role="radiogroup" aria-label="浮窗的玻璃濃淡">
             {GLASS.map(({ level, label }) => (
               <button
                 key={level}

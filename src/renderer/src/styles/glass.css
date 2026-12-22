@@ -10,7 +10,7 @@
   /*
    * What the window paints over the acrylic. Over a white window a plain translucent
    * grey reads as "not responding", so the glass carries its own colour: a deep navy
-   * tint, two faint glows, and a light rim like the edge of a pane. 設定 → 玻璃濃淡
+   * tint, two faint glows, and a light rim like the edge of a pane. 設定 → 浮窗的玻璃濃淡
    * picks how strong the tint is; 中 is the default.
    */
   --glass-alpha: 0.7;
@@ -19,11 +19,22 @@
     rgba(13, 17, 32, var(--glass-alpha));
   --edge: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
   --field: rgba(255, 255, 255, 0.08);
+  /* A box to type in, and a quoted reply: on the glass both look like any field. */
+  --input: var(--field);
+  --input-line: var(--line);
+  --inset: var(--field);
+  /* Floats over other things: toasts, menus, the buttons on a clip. */
+  --pop: rgba(36, 40, 55, 0.95);
 
   --wait: #ffcf6b;
   --done: #6ee7b0;
   --late: #ff8a8a;
   --info: #9db8ff;
+  /* The same four, for tints: rgba(var(--wait-rgb), 0.1). */
+  --wait-rgb: 255, 207, 107;
+  --done-rgb: 110, 231, 176;
+  --late-rgb: 255, 138, 138;
+  --info-rgb: 157, 184, 255;
 
   /* Windows first, then macOS (system font, PingFang TC), then Linux (Noto CJK). */
   --font-ui: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft JhengHei UI', -apple-system, BlinkMacSystemFont, 'PingFang TC',

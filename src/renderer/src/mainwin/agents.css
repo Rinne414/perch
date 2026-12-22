@@ -60,16 +60,16 @@
   background: var(--wait);
 }
 
-/* After a restart: how many sessions it cut off, and the way into the reopen window. Amber like anything that waits on the person. */
+/* After a restart: how many sessions it cut off, and the way into the reopen window. Its words wear the colour of what waits on the person. */
 .mw .rs-line {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   padding: 8px 8px 8px 12px;
-  border: 1px solid rgba(255, 207, 107, 0.28);
+  border: 1px solid var(--line-2);
   border-radius: 9px;
-  background: rgba(255, 207, 107, 0.1);
+  background: var(--surface);
   font-size: 12.5px;
 }
 

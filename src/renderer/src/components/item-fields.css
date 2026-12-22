@@ -18,7 +18,7 @@
 
 :is(.mw, .float) .detail-title:focus {
   outline: none;
-  border-color: rgba(157, 184, 255, 0.7);
+  border-color: rgba(var(--info-rgb), 0.7);
   background: var(--field);
 }
 

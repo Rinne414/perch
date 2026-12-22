@@ -59,13 +59,13 @@
 }
 
 :is(.mw, .float, .rw) .btn.danger {
-  background: rgba(255, 138, 138, 0.14);
+  background: rgba(var(--late-rgb), 0.14);
   color: var(--late);
-  border-color: rgba(255, 138, 138, 0.35);
+  border-color: rgba(var(--late-rgb), 0.35);
 }
 
 :is(.mw, .float, .rw) .btn.danger:hover {
-  background: rgba(255, 138, 138, 0.24);
+  background: rgba(var(--late-rgb), 0.24);
 }
 
 :is(.mw, .float, .rw) .btn.ghost {
@@ -94,10 +94,10 @@
 :is(.mw, .float, .rw) .field {
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--line);
+  border: 1px solid var(--input-line);
   border-radius: 8px;
   padding: 6px 10px;
-  background: var(--field);
+  background: var(--input);
   color: var(--text);
   font: inherit;
   user-select: text;
@@ -110,7 +110,7 @@
 
 :is(.mw, .float, .rw) .field:focus {
   outline: none;
-  border-color: rgba(157, 184, 255, 0.7);
+  border-color: rgba(var(--info-rgb), 0.7);
 }
 
 :is(.mw, .float, .rw) .field.num {

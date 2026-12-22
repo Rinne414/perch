@@ -41,7 +41,15 @@ function spanEnd(line: string, from: number, size: number): number {
   return -1
 }
 
-/** One line made safe: escaped outside inline code spans; an unclosed or escaped backtick hides nothing. */
+/** Dataview runs inline code that starts with one of these. */
+const INLINE_QUERY = /^\s*\$?=/
+
+const escapeTicks = (ticks: string): string => ticks.replaceAll('`', '\\`')
+
+/**
+ * One line made safe: escaped outside inline code. Backticks that close nothing on this line are
+ * escaped too, since Markdown would pair them with one on the next line; so are those of a plugin query.
+ */
 export function safeInline(line: string): string {
   let out = ''
   let plain = 0
@@ -53,13 +61,14 @@ export function safeInline(line: string): string {
     const size = runAt(line, i, '`')
     if (size === 0) continue
     const end = spanEnd(line, i + size, size)
-    if (end === -1) {
-      i += size - 1
-      continue
-    }
-    out += escapeLive(line.slice(plain, i)) + line.slice(i, end)
-    plain = end
-    i = end - 1
+    const code = end === -1 ? '' : line.slice(i + size, end - size)
+    out += escapeLive(line.slice(plain, i))
+    const ticks = line.slice(i, i + size)
+    if (end === -1) out += escapeTicks(ticks)
+    else if (INLINE_QUERY.test(code)) out += escapeTicks(ticks) + escapeLive(escapeTicks(code)) + escapeTicks(ticks)
+    else out += line.slice(i, end)
+    plain = end === -1 ? i + size : end
+    i = plain - 1
   }
   return out + escapeLive(line.slice(plain))
 }

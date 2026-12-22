@@ -60,7 +60,7 @@ describe('safeQuote', () => {
   })
 
   test('an unclosed backtick does not hide what follows it', () => {
-    expect(safeQuote('a ` b ![x](y)')).toBe('a ` b \\![x](y)')
+    expect(safeQuote('a ` b ![x](y)')).toBe('a \\` b \\![x](y)')
   })
 
   test('Windows line ends are read as line ends', () => {
@@ -70,7 +70,7 @@ describe('safeQuote', () => {
 
 describe('safeInline', () => {
   test('makes one line safe without treating it as a fence', () => {
-    expect(safeInline(`${BT}dataviewjs ![[x]] <b>`)).toBe(`${BT}dataviewjs \\![[x]] \\<b>`)
+    expect(safeInline(`${BT}dataviewjs ![[x]] <b>`)).toBe('\\`\\`\\`dataviewjs \\![[x]] \\<b>')
   })
 })
 
@@ -81,11 +81,23 @@ describe('marks that only look escaped or quoted', () => {
   })
 
   test('an escaped backtick opens no code, so what follows it is escaped', () => {
-    expect(safeInline('\\` <img src=x> `')).toBe('\\` \\<img src=x> `')
+    expect(safeInline('\\` <img src=x> `')).toBe('\\` \\<img src=x> \\`')
   })
 
   test('a code span closes only at as many backticks as opened it', () => {
     expect(safeInline('``a ` <b>`` <b>')).toBe('``a ` <b>`` \\<b>')
-    expect(safeInline('`` <b> `')).toBe('`` \\<b> `')
+    expect(safeInline('`` <b> `')).toBe('\\`\\` \\<b> \\`')
+  })
+})
+
+describe('code spans that would not stay code', () => {
+  test('an unclosed backtick cannot pair with one on the next line and free what follows', () => {
+    expect(safeQuote('a ` b\n` <img src=x> `')).toBe('a \\` b\n` <img src=x> `')
+  })
+
+  test('an inline plugin query is shown as text, not run', () => {
+    expect(safeInline('see `$= dv.pages()` and ` = this.file`')).toBe('see \\`$= dv.pages()\\` and \\` = this.file\\`')
+    expect(safeInline('``= "<img src=x>"``')).toBe('\\`\\`= "\\<img src=x>"\\`\\`')
+    expect(safeInline('run `a = 1`')).toBe('run `a = 1`')
   })
 })

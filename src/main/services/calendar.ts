@@ -188,11 +188,12 @@ function dueThatDay(text: string, day: string, s: AppSettings): Pick<Item, 'titl
 
 /**
  * A line typed on a day in the calendar: with `due`, a deadline on that day; otherwise its own
- * date wins, and without one it is planned for that day.
+ * date wins, a time alone (下午3點) is that time on that day, and without either it is planned for that day.
  */
 export function captureOn(db: DatabaseSync, text: string, day: string, now: number, s: AppSettings, due = false): Item {
   if (due) return createItem(db, { kind: 'task', ...dueThatDay(text, day, s) }, now)
   const parsed = parseCapture(text, now, s.dayStartHour)
+  if (parsed.dueAt !== null && !parsed.dueNamesDay) return createItem(db, { kind: 'task', ...dueThatDay(text, day, s) }, now)
   if (parsed.dueAt !== null) {
     return createItem(db, { kind: 'task', title: parsed.title, dueAt: parsed.dueAt, dueHasTime: parsed.dueHasTime }, now)
   }

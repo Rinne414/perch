@@ -129,4 +129,15 @@ describe('captureOn', () => {
     expect(getItem(db, plain.id)).toMatchObject({ kind: 'task', plannedFor: '2026-10-03', dueAt: null })
     expect(new Date(dated.dueAt!).getDate()).toBe(5)
   })
+
+  test('a time without a day is that time on the chosen day', () => {
+    const timed = captureOn(db, '下午3點 開會', '2026-10-03', NOW, DEFAULT_SETTINGS)
+    const ownDay = captureOn(db, '明天下午3點 開會', '2026-10-03', NOW, DEFAULT_SETTINGS)
+    const relative = captureOn(db, '30分鐘後 關火', '2026-10-03', NOW, DEFAULT_SETTINGS)
+
+    expect(getItem(db, timed.id)).toMatchObject({ title: '開會', dueAt: at(10, 3, 15), dueHasTime: true })
+    expect(ownDay.dueAt).toBe(at(10, 1, 15))
+    expect(relative.dueAt).toBe(at(9, 30, 10, 30))
+    expect(dayView(db, '2026-10-03', NOW, DEFAULT_SETTINGS).dues.map((i) => i.id)).toEqual([timed.id])
+  })
 })

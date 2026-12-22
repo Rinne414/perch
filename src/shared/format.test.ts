@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dayLabel, daysAgoLabel, shortDayLabel, whenLabel } from './format'
+import { dayLabel, daysAgoLabel, dueDate, shortDayLabel, whenLabel } from './format'
 
 describe('whenLabel', () => {
   const at = (d: number, h: number, m = 0): number => new Date(2026, 9, d, h, m).getTime()
@@ -31,6 +31,15 @@ describe('dayLabel', () => {
   test('crosses month and year ends', () => {
     expect(dayLabel('2027-01-01', '2026-12-31')).toBe('明天')
     expect(dayLabel('2027-01-04', '2026-12-31')).toBe('1/4 週一')
+  })
+
+  test('a date far off in another year says which year', () => {
+    const at = (key: string): number => new Date(`${key}T12:00:00`).getTime()
+    expect(dayLabel('2027-12-22', '2026-12-22')).toBe('2027/12/22 週三')
+    expect(shortDayLabel('2027-12-22', '2026-12-22')).toBe('2027/12/22')
+    expect(dayLabel('2026-02-01', '2026-10-01')).toBe('2/1 週日')
+    expect(dueDate(at('2027-12-22'), at('2026-12-22'))).toBe('2027/12/22')
+    expect(dueDate(at('2027-01-04'), at('2026-12-22'))).toBe('1/4')
   })
 })
 
